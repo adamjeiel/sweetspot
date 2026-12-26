@@ -7,6 +7,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+*.patch
 
 # Personal data: real activities can reveal where someone lives
 *.fit

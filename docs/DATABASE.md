@@ -1,6 +1,6 @@
 # Banco de dados (rascunho)
 
-SQLite com SQL direto, sem ORM. O esquema abaixo ainda não é uma migração: ele será validado com FITs reais antes.
+SQLite com SQL direto, sem ORM. O esquema abaixo ainda não é uma migração: ele será validado com arquivos reais antes.
 
 ## Como funcionam as migrações
 
@@ -13,6 +13,7 @@ CREATE TABLE activity (
     id                  INTEGER PRIMARY KEY,
     file_hash           TEXT    NOT NULL UNIQUE,
     file_path           TEXT    NOT NULL UNIQUE,
+    source_format       TEXT    NOT NULL CHECK (source_format IN ('gpx', 'fit')),
     start_time_utc      TEXT    NOT NULL,
     utc_offset_s        INTEGER NOT NULL,
     modality            TEXT    NOT NULL CHECK (modality IN ('road', 'gravel', 'xc')),
@@ -41,4 +42,4 @@ CREATE INDEX idx_activity_start ON activity (start_time_utc);
 - `NULL`: dado ausente. É diferente de zero.
 - Índice: acelera buscas, neste caso por data.
 
-As séries ponto a ponto não vão para o banco; são lidas do FIT.
+As séries ponto a ponto não vão para o banco; são lidas do arquivo original.

@@ -25,9 +25,9 @@ Se a tarefa puder afetar dados do usuário, arquitetura, contratos ou escopo, pa
 
 | Camada | Responsabilidade |
 |---|---|
-| `core/` | Modelos, regras de domínio e métricas. Sem Qt, sem SQL, sem leitura de FIT. |
+| `core/` | Modelos, regras de domínio e métricas. Sem Qt, sem SQL, sem leitura de arquivos. |
 | `database/` | SQLite, SQL explícito, transações e migrações. |
-| `importers/` | Leitura, validação e normalização de FIT. |
+| `importers/` | Leitura, validação e normalização de GPX e FIT. |
 | `platform/` | Caminhos, escrita atômica, backups e diferenças entre sistemas. |
 | `services/` | Casos de uso; coordenam as camadas acima. |
 | `ui/` | Apresentação. Acessa dados somente por `services/`. |
@@ -52,11 +52,12 @@ Se a tarefa puder afetar dados do usuário, arquitetura, contratos ou escopo, pa
 
 ## Dados
 
-- O FIT importado é a fonte original e nunca é modificado.
+- O arquivo importado (GPX ou FIT) é a fonte original e nunca é modificado.
+- XML com `DOCTYPE` é rejeitado antes da leitura.
 - Escrita atômica para todo arquivo gravado pelo app.
 - Uma importação nunca deixa atividade pela metade.
 - Testes usam `tmp_path`, nunca a pasta real do usuário.
-- FITs reais podem conter localização de casa: não vão para o repositório sem autorização explícita.
+- Atividades reais (GPX, FIT) podem conter localização de casa: não vão para o repositório sem autorização explícita.
 
 ## Proibido sem aprovação
 

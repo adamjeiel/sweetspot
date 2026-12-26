@@ -11,5 +11,7 @@ dist/
 # Personal data: real activities can reveal where someone lives
 *.fit
 *.FIT
+*.gpx
+*.GPX
 *.db
 *.sqlite

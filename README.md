@@ -8,7 +8,7 @@ Aplicativo desktop livre, local-first e offline-first para organizar e analisar 
 
 - Seus dados ficam no seu computador.
 - Sem conta obrigatória e sem telemetria.
-- A importação manual de arquivos `.FIT` funciona sem internet.
+- A importação manual de arquivos `.GPX` e `.FIT` funciona sem internet.
 
 ## Desenvolvimento
 

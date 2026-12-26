@@ -1,0 +1,688 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 872cb86..d178aa6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -5,6 +5,7 @@
+ - Estrutura inicial e documentação do projeto.
+ - Primeira tela: navegação e dashboard.
+ - Primeiro uso e importação com revisão.
++- Configurações, backup, restauração e recuperação pela interface.
+ - Detalhes da atividade com métricas, traçado e gráficos.
+ - Biblioteca com pesquisa, filtros, edição e exclusão.
+ - Correção: texto ilegível quando o sistema está em modo escuro.
+diff --git a/docs/ROADMAP.md b/docs/ROADMAP.md
+index 293c3f6..030a460 100644
+--- a/docs/ROADMAP.md
++++ b/docs/ROADMAP.md
+@@ -12,8 +12,8 @@ A ordem é sugerida e pode mudar.
+ - [x] Modelos, banco e migrações
+ - [x] Importação, validação e duplicidade
+ - [x] Carregador de traduções, inicialização e troca da pasta de atividades
+-- [ ] Biblioteca e detalhes
+-- [ ] Gráficos e dashboard
++- [x] Biblioteca e detalhes
++- [x] Gráficos e dashboard
+ - [x] Backup, restauração e recuperação
+ - [ ] Primeiro uso, traduções e instaladores
+ 
+diff --git a/src/sweetspot/i18n/locales/en.json b/src/sweetspot/i18n/locales/en.json
+index 8151942..a393a84 100644
+--- a/src/sweetspot/i18n/locales/en.json
++++ b/src/sweetspot/i18n/locales/en.json
+@@ -33,7 +33,6 @@
+   "nav.details": "Details",
+   "nav.import": "Import",
+   "nav.settings": "Settings and backup",
+-  "page.soon": "This screen is still being built.",
+   "dashboard.title": "Overview",
+   "dashboard.week": "Distance this week",
+   "dashboard.month": "Distance this month",
+@@ -51,8 +50,8 @@
+   "modality.xc": "XC (cross-country)",
+   "status.local": "Works offline · data on this computer",
+   "status.count": "{count} activity(ies)",
+-  "status.backup": "Last backup: {when}",
+-  "status.no_backup": "No backup yet",
++  "status.backup": "Last automatic backup: {when}",
++  "status.no_backup": "No automatic backup yet",
+   "startup.backup_failed": "The automatic backup failed. Your data is available, but there is no new copy.",
+   "startup.error": "Sweetspot could not open. Details are in the log file.",
+   "month.1": "January",
+@@ -127,5 +126,29 @@
+   "details.track": "Route",
+   "details.altitude": "Altitude",
+   "details.speed": "Speed",
+-  "details.heart_rate": "Heart rate"
++  "details.heart_rate": "Heart rate",
++  "settings.profile": "Profile",
++  "settings.saved": "Saved.",
++  "settings.saved_restart": "Saved. The new language appears the next time you open the app.",
++  "settings.error_save": "Could not save.",
++  "settings.change_folder": "Change folder…",
++  "settings.folder_changed": "Folder changed. The old one is untouched; delete it whenever you like.",
++  "settings.backups": "Backup",
++  "settings.backup": "Create backup…",
++  "settings.restore": "Restore backup…",
++  "settings.backup_help": "The app makes one backup a day and keeps the last 7 on this computer. Also keep a copy on another drive.",
++  "settings.backup_done": "Backup saved to {path}",
++  "settings.backup_incomplete": "Backup saved, but {count} activity file(s) were not found and are not in it.",
++  "settings.confirm_restore": "Restoring replaces the current library and profile with the backup. A safety copy is made first.",
++  "settings.restored": "Backup restored. If the language changed, reopen the app.",
++  "settings.orphans": "Files without a record",
++  "settings.orphans_help": "Leftover copies in the activity folder are moved to the recovered subfolder. Nothing is deleted.",
++  "settings.find_orphans": "Search",
++  "settings.no_orphans": "No leftover files.",
++  "settings.confirm_orphans": "{count} file(s) without a record. Move to recovered?",
++  "settings.move": "Move",
++  "settings.moved": "{count} file(s) moved.",
++  "settings.error_move": "The files could not be moved.",
++  "recovery.question": "The database is damaged. Restore a backup? The current one is kept, not deleted.",
++  "recovery.failed": "That backup could not be restored."
+ }
+diff --git a/src/sweetspot/i18n/locales/pt-BR.json b/src/sweetspot/i18n/locales/pt-BR.json
+index a1afaa0..37d9da2 100644
+--- a/src/sweetspot/i18n/locales/pt-BR.json
++++ b/src/sweetspot/i18n/locales/pt-BR.json
+@@ -33,7 +33,6 @@
+   "nav.details": "Detalhes",
+   "nav.import": "Importar",
+   "nav.settings": "Configurações e backup",
+-  "page.soon": "Esta tela ainda está em construção.",
+   "dashboard.title": "Visão geral",
+   "dashboard.week": "Distância na semana",
+   "dashboard.month": "Distância no mês",
+@@ -51,8 +50,8 @@
+   "modality.xc": "XC (cross-country)",
+   "status.local": "Funciona offline · dados neste computador",
+   "status.count": "{count} atividade(s)",
+-  "status.backup": "Último backup: {when}",
+-  "status.no_backup": "Sem backup ainda",
++  "status.backup": "Último backup automático: {when}",
++  "status.no_backup": "Sem backup automático ainda",
+   "startup.backup_failed": "O backup automático falhou. Seus dados continuam disponíveis, mas sem cópia nova.",
+   "startup.error": "Não foi possível abrir o Sweetspot. Os detalhes estão no arquivo de log.",
+   "month.1": "Janeiro",
+@@ -127,5 +126,29 @@
+   "details.track": "Traçado",
+   "details.altitude": "Altitude",
+   "details.speed": "Velocidade",
+-  "details.heart_rate": "Frequência cardíaca"
++  "details.heart_rate": "Frequência cardíaca",
++  "settings.profile": "Perfil",
++  "settings.saved": "Salvo.",
++  "settings.saved_restart": "Salvo. O novo idioma aparece quando você abrir o app de novo.",
++  "settings.error_save": "Não foi possível salvar.",
++  "settings.change_folder": "Mudar de pasta…",
++  "settings.folder_changed": "Pasta alterada. A antiga continua intacta; apague-a quando quiser.",
++  "settings.backups": "Backup",
++  "settings.backup": "Criar backup…",
++  "settings.restore": "Restaurar backup…",
++  "settings.backup_help": "O app faz um backup por dia e guarda os 7 últimos neste computador. Guarde também uma cópia em outro disco.",
++  "settings.backup_done": "Backup salvo em {path}",
++  "settings.backup_incomplete": "Backup salvo, mas {count} arquivo(s) de atividade não foram encontrados e ficaram de fora.",
++  "settings.confirm_restore": "Restaurar substitui a biblioteca e o perfil atuais pelos do backup. Antes disso, o app salva uma cópia de segurança.",
++  "settings.restored": "Backup restaurado. Se o idioma mudou, reabra o app.",
++  "settings.orphans": "Arquivos sem registro",
++  "settings.orphans_help": "Cópias que sobraram na pasta de atividades são movidas para a subpasta recovered. Nada é apagado.",
++  "settings.find_orphans": "Procurar",
++  "settings.no_orphans": "Nenhum arquivo sobrando.",
++  "settings.confirm_orphans": "{count} arquivo(s) sem registro. Mover para recovered?",
++  "settings.move": "Mover",
++  "settings.moved": "{count} arquivo(s) movido(s).",
++  "settings.error_move": "Não foi possível mover os arquivos.",
++  "recovery.question": "O banco de dados está danificado. Quer restaurar um backup? O banco atual será guardado, não apagado.",
++  "recovery.failed": "Não foi possível restaurar esse backup."
+ }
+diff --git a/src/sweetspot/services/backup.py b/src/sweetspot/services/backup.py
+index 65579af..4425d6d 100644
+--- a/src/sweetspot/services/backup.py
++++ b/src/sweetspot/services/backup.py
+@@ -56,8 +56,8 @@ def create_backup(connection: sqlite3.Connection, data_folder: Path, destination
+ 
+ 
+ def last_backup(data_folder: Path) -> datetime | None:
+-    """When the newest backup in the app folder was written."""
+-    times = [path.stat().st_mtime for path in (data_folder / "backups").glob("*.zip")]
++    """When the newest automatic backup was written."""
++    times = [path.stat().st_mtime for path in (data_folder / "backups").glob("auto-*.zip")]
+     return datetime.fromtimestamp(max(times)) if times else None
+ 
+ 
+diff --git a/src/sweetspot/ui/app.py b/src/sweetspot/ui/app.py
+index 84be964..0049aec 100644
+--- a/src/sweetspot/ui/app.py
++++ b/src/sweetspot/ui/app.py
+@@ -8,10 +8,11 @@ from datetime import datetime
+ 
+ from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+ 
+-from sweetspot.core.errors import SweetspotError
++from sweetspot.core.errors import DatabaseDamagedError, SweetspotError
+ from sweetspot.i18n.translator import set_language, tr
+ from sweetspot.services.startup import default_data_folder, start
+ from sweetspot.ui.main_window import MainWindow
++from sweetspot.ui.recovery_prompt import offer_restore
+ from sweetspot.ui.setup_dialog import SetupDialog
+ from sweetspot.ui.theme import apply_theme
+ 
+@@ -25,7 +26,13 @@ def main() -> int:
+     data_folder = default_data_folder()
+     now = datetime.now()
+     try:
+-        session = start(data_folder, now)
++        try:
++            session = start(data_folder, now)
++        except DatabaseDamagedError:
++            logger.exception("Damaged database")
++            if not offer_restore(data_folder, now):
++                return 1
++            session = start(data_folder, now)
+     except SweetspotError as error:
+         logger.exception("Could not start")
+         QMessageBox.critical(None, tr("app.name"), tr(error.message_key, **error.params))
+diff --git a/src/sweetspot/ui/dialogs.py b/src/sweetspot/ui/dialogs.py
+new file mode 100644
+index 0000000..e719267
+--- /dev/null
++++ b/src/sweetspot/ui/dialogs.py
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: GPL-3.0-only
++"""Questions and file choosers, with translated buttons."""
++
++from datetime import datetime
++from pathlib import Path
++
++from PySide6.QtCore import Qt
++from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
++
++from sweetspot.i18n.translator import tr
++
++BACKUP_FILTER = "ZIP (*.zip)"
++
++
++def confirm(parent: QWidget | None, text: str, yes_text: str) -> bool:
++    """Cancel is the default, so a stray Enter changes nothing."""
++    box = QMessageBox(parent)
++    box.setIcon(QMessageBox.Icon.Question)
++    box.setWindowTitle(tr("app.name"))
++    box.setTextFormat(Qt.TextFormat.PlainText)
++    box.setText(text)
++    yes = box.addButton(yes_text, QMessageBox.ButtonRole.AcceptRole)
++    no = box.addButton(tr("common.cancel"), QMessageBox.ButtonRole.RejectRole)
++    box.setDefaultButton(no)
++    box.exec()
++    return box.clickedButton() is yes
++
++
++def ask_backup_to_open(parent: QWidget | None, folder: Path) -> Path | None:
++    name, _ = QFileDialog.getOpenFileName(
++        parent, tr("settings.restore"), str(folder), BACKUP_FILTER
++    )
++    return Path(name) if name else None
++
++
++def ask_backup_to_save(parent: QWidget | None, now: datetime) -> Path | None:
++    suggested = Path.home() / f"sweetspot-backup-{now:%Y-%m-%d_%H%M%S}.zip"
++    name, _ = QFileDialog.getSaveFileName(
++        parent, tr("settings.backup"), str(suggested), BACKUP_FILTER
++    )
++    return Path(name) if name else None
++
++
++def ask_folder(parent: QWidget | None, current: str) -> Path | None:
++    name = QFileDialog.getExistingDirectory(parent, tr("setup.folder"), current)
++    return Path(name) if name else None
+diff --git a/src/sweetspot/ui/library_page.py b/src/sweetspot/ui/library_page.py
+index 8b5740f..9777f14 100644
+--- a/src/sweetspot/ui/library_page.py
++++ b/src/sweetspot/ui/library_page.py
+@@ -26,6 +26,7 @@ from sweetspot.i18n.translator import tr
+ from sweetspot.services.delete_activity import delete_activity
+ from sweetspot.services.edit_activity import edit_activity
+ from sweetspot.services.search import search_activities
++from sweetspot.ui.dialogs import confirm
+ from sweetspot.ui.edit_dialog import EditDialog
+ from sweetspot.ui.filter_bar import FilterBar
+ from sweetspot.ui.formatting import duration, full_date, kilometers, number
+@@ -160,16 +161,8 @@ class LibraryPage(QWidget):
+             return
+ 
+     def confirm_delete(self, activity: Activity) -> bool:
+-        box = QMessageBox(self)
+-        box.setIcon(QMessageBox.Icon.Question)
+-        box.setWindowTitle(tr("app.name"))
+-        box.setTextFormat(Qt.TextFormat.PlainText)
+-        box.setText(tr("library.confirm_delete", title=activity.title))
+-        yes = box.addButton(tr("library.delete"), QMessageBox.ButtonRole.DestructiveRole)
+-        no = box.addButton(tr("common.cancel"), QMessageBox.ButtonRole.RejectRole)
+-        box.setDefaultButton(no)
+-        box.exec()
+-        return box.clickedButton() is yes
++        question = tr("library.confirm_delete", title=activity.title)
++        return confirm(self, question, tr("library.delete"))
+ 
+     def delete_selected(self) -> None:
+         activity = self.selected()
+diff --git a/src/sweetspot/ui/main_window.py b/src/sweetspot/ui/main_window.py
+index 0900a5a..402f8fd 100644
+--- a/src/sweetspot/ui/main_window.py
++++ b/src/sweetspot/ui/main_window.py
+@@ -18,12 +18,14 @@ from PySide6.QtWidgets import (
+ from sweetspot.i18n.translator import tr
+ from sweetspot.services.backup import last_backup
+ from sweetspot.services.dashboard import count_activities, load_dashboard
++from sweetspot.services.settings import Settings
+ from sweetspot.services.startup import Session
+ from sweetspot.ui.dashboard_page import DashboardPage
+ from sweetspot.ui.details_page import DetailsPage
+ from sweetspot.ui.formatting import short_date
+ from sweetspot.ui.import_page import ImportPage
+ from sweetspot.ui.library_page import LibraryPage
++from sweetspot.ui.settings_page import SettingsPage
+ from sweetspot.ui.widgets import label
+ 
+ PAGES = ("dashboard", "library", "details", "import", "settings")
+@@ -66,13 +68,11 @@ class MainWindow(QMainWindow):
+             "library": self.library_page,
+             "details": self.details_page,
+             "import": self.import_page,
++            "settings": SettingsPage(session, data_folder, self.apply_settings),
+         }
++        self.settings_page = ready["settings"]
+         for name in PAGES[1:]:
+-            page = ready.get(name)
+-            if page is None:
+-                page = label(tr("page.soon"), "muted")
+-                page.setContentsMargins(24, 24, 24, 24)
+-            self.stack.addWidget(page)
++            self.stack.addWidget(ready[name])
+         central = QWidget()
+         layout = QVBoxLayout(central)
+         layout.setContentsMargins(0, 0, 0, 0)
+@@ -113,6 +113,13 @@ class MainWindow(QMainWindow):
+         self.stack.setCurrentIndex(index)
+         self.buttons.button(index).setChecked(True)
+ 
++    def apply_settings(self, settings: Settings) -> None:
++        """Use a new folder at once. A new language waits for the next start."""
++        library = Path(settings.library_folder)
++        for page in (self.library_page, self.details_page, self.import_page):
++            page.library = library
++        self.refresh()
++
+     def open_details(self, activity_id: int) -> None:
+         self.details_page.show_activity(activity_id)
+         self.show_page(PAGES.index("details"))
+diff --git a/src/sweetspot/ui/recovery_prompt.py b/src/sweetspot/ui/recovery_prompt.py
+new file mode 100644
+index 0000000..96b7a75
+--- /dev/null
++++ b/src/sweetspot/ui/recovery_prompt.py
+@@ -0,0 +1,31 @@
++# SPDX-License-Identifier: GPL-3.0-only
++"""Offer a restore when the database cannot be opened."""
++
++import logging
++from datetime import datetime
++from pathlib import Path
++
++from PySide6.QtWidgets import QMessageBox
++
++from sweetspot.core.errors import SweetspotError
++from sweetspot.i18n.translator import tr
++from sweetspot.services.recovery import restore_damaged_library
++from sweetspot.ui import dialogs
++
++logger = logging.getLogger(__name__)
++
++
++def offer_restore(data_folder: Path, now: datetime) -> bool:
++    """True when a backup was restored and the app can try to start again."""
++    if not dialogs.confirm(None, tr("recovery.question"), tr("settings.restore")):
++        return False
++    source = dialogs.ask_backup_to_open(None, data_folder / "backups")
++    if source is None:
++        return False
++    try:
++        restore_damaged_library(data_folder, source, now).close()
++    except (SweetspotError, OSError):
++        logger.exception("Recovery failed")
++        QMessageBox.critical(None, tr("app.name"), tr("recovery.failed"))
++        return False
++    return True
+diff --git a/src/sweetspot/ui/settings_page.py b/src/sweetspot/ui/settings_page.py
+new file mode 100644
+index 0000000..f015383
+--- /dev/null
++++ b/src/sweetspot/ui/settings_page.py
+@@ -0,0 +1,217 @@
++# SPDX-License-Identifier: GPL-3.0-only
++"""Profile, activity folder, backups and leftover files."""
++
++from collections.abc import Callable, Iterator
++from contextlib import contextmanager
++from dataclasses import replace
++from datetime import datetime
++from pathlib import Path
++
++from PySide6.QtCore import Qt
++from PySide6.QtGui import QCursor
++from PySide6.QtWidgets import (
++    QApplication,
++    QComboBox,
++    QFrame,
++    QHBoxLayout,
++    QLineEdit,
++    QPushButton,
++    QScrollArea,
++    QVBoxLayout,
++    QWidget,
++)
++
++from sweetspot.core.errors import SweetspotError
++from sweetspot.i18n.translator import tr
++from sweetspot.services.backup import create_backup, restore_backup
++from sweetspot.services.library_folder import change_library_folder
++from sweetspot.services.recovery import find_orphans, set_aside_orphans
++from sweetspot.services.settings import LANGUAGES, Settings, load_settings, save_settings
++from sweetspot.services.startup import Session
++from sweetspot.ui import dialogs
++from sweetspot.ui.setup_dialog import LANGUAGE_NAMES
++from sweetspot.ui.widgets import label
++
++
++@contextmanager
++def busy() -> Iterator[None]:
++    QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
++    try:
++        yield
++    finally:
++        QApplication.restoreOverrideCursor()
++
++
++class SettingsPage(QScrollArea):
++    """Every action reports its result in the line at the top."""
++
++    def __init__(
++        self,
++        session: Session,
++        data_folder: Path,
++        on_changed: Callable[[Settings], None],
++    ) -> None:
++        super().__init__()
++        self.connection = session.connection
++        self.settings = session.settings
++        self.data_folder = data_folder
++        self.on_changed = on_changed
++        self.setWidgetResizable(True)
++        self.setFrameShape(QFrame.Shape.NoFrame)
++        page = QWidget()
++        page.setObjectName("page")
++        layout = QVBoxLayout(page)
++        layout.setContentsMargins(24, 24, 24, 24)
++        layout.setSpacing(16)
++        layout.addWidget(label(tr("nav.settings"), "title"))
++        self.message = label()
++        layout.addWidget(self.message)
++        for section in (self._profile(), self._folder(), self._backups(), self._orphans()):
++            layout.addWidget(section)
++        layout.addStretch()
++        self.setWidget(page)
++
++    def _section(self, title: str, *widgets: QWidget) -> QFrame:
++        box = QFrame()
++        box.setObjectName("card")
++        layout = QVBoxLayout(box)
++        layout.addWidget(label(tr(title), "cardTitle"))
++        for widget in widgets:
++            layout.addWidget(widget)
++        return box
++
++    def _button(self, key: str, action: Callable[[], None]) -> QPushButton:
++        button = QPushButton(tr(key))
++        button.clicked.connect(action)
++        return button
++
++    def _row(self, *widgets: QWidget) -> QWidget:
++        row = QWidget()
++        layout = QHBoxLayout(row)
++        layout.setContentsMargins(0, 0, 0, 0)
++        for widget in widgets:
++            layout.addWidget(widget)
++        layout.addStretch()
++        return row
++
++    def _profile(self) -> QFrame:
++        self.name = QLineEdit(self.settings.athlete_name)
++        self.name.setPlaceholderText(tr("setup.name"))
++        self.name.setAccessibleName(tr("setup.name"))
++        self.language = QComboBox()
++        self.language.setAccessibleName(tr("setup.language"))
++        for code in LANGUAGES:
++            self.language.addItem(LANGUAGE_NAMES[code], code)
++        self.language.setCurrentIndex(LANGUAGES.index(self.settings.language))
++        save = self._button("common.save", self.save_profile)
++        return self._section("settings.profile", self.name, self._row(self.language, save))
++
++    def _folder(self) -> QFrame:
++        self.folder = label(self.settings.library_folder, "muted")
++        change = self._button("settings.change_folder", self.change_folder)
++        return self._section("setup.folder", self.folder, self._row(change))
++
++    def _backups(self) -> QFrame:
++        create = self._button("settings.backup", self.make_backup)
++        restore = self._button("settings.restore", self.restore)
++        return self._section(
++            "settings.backups", label(tr("settings.backup_help"), "muted"),
++            self._row(create, restore),
++        )  # fmt: skip
++
++    def _orphans(self) -> QFrame:
++        search = self._button("settings.find_orphans", self.clean_orphans)
++        return self._section(
++            "settings.orphans", label(tr("settings.orphans_help"), "muted"), self._row(search)
++        )
++
++    def _fail(self, error: SweetspotError) -> None:
++        self.message.setText(tr(error.message_key, **error.params))
++
++    def _use(self, settings: Settings) -> None:
++        """Show what is now saved and tell the rest of the window."""
++        self.settings = settings
++        self.name.setText(settings.athlete_name)
++        self.language.setCurrentIndex(LANGUAGES.index(settings.language))
++        self.folder.setText(settings.library_folder)
++        self.on_changed(settings)
++
++    def save_profile(self) -> None:
++        previous = self.settings.language
++        settings = replace(
++            self.settings,
++            athlete_name=self.name.text().strip(),
++            language=self.language.currentData(),
++        )
++        try:
++            save_settings(self.data_folder, settings)
++        except OSError:
++            self.message.setText(tr("settings.error_save"))
++            return
++        self._use(settings)
++        key = "settings.saved" if settings.language == previous else "settings.saved_restart"
++        self.message.setText(tr(key))
++
++    def change_folder(self) -> None:
++        chosen = dialogs.ask_folder(self, self.settings.library_folder)
++        if chosen is None:
++            return
++        try:
++            with busy():
++                settings = change_library_folder(self.connection, self.data_folder, chosen)
++        except SweetspotError as error:
++            self._fail(error)
++            return
++        self._use(settings)
++        self.message.setText(tr("settings.folder_changed"))
++
++    def make_backup(self) -> None:
++        destination = dialogs.ask_backup_to_save(self, datetime.now())
++        if destination is None:
++            return
++        try:
++            with busy():
++                backup = create_backup(self.connection, self.data_folder, destination)
++        except SweetspotError as error:
++            self._fail(error)
++            return
++        if backup.missing_files:
++            text = tr("settings.backup_incomplete", count=len(backup.missing_files))
++        else:
++            text = tr("settings.backup_done", path=destination)
++        self.message.setText(text)
++
++    def restore(self) -> None:
++        source = dialogs.ask_backup_to_open(self, self.data_folder / "backups")
++        if source is None:
++            return
++        if not dialogs.confirm(self, tr("settings.confirm_restore"), tr("settings.restore")):
++            return
++        try:
++            with busy():
++                restore_backup(self.connection, self.data_folder, source, datetime.now())
++            settings = load_settings(self.data_folder)
++        except SweetspotError as error:
++            self._fail(error)
++            return
++        finally:
++            # Even a restore that failed halfway may have changed what is on screen.
++            self.on_changed(self.settings)
++        self._use(settings)
++        self.message.setText(tr("settings.restored"))
++
++    def clean_orphans(self) -> None:
++        library = Path(self.settings.library_folder)
++        orphans = find_orphans(self.connection, library)
++        if not orphans:
++            self.message.setText(tr("settings.no_orphans"))
++            return
++        question = tr("settings.confirm_orphans", count=len(orphans))
++        if not dialogs.confirm(self, question, tr("settings.move")):
++            return
++        try:
++            moved = set_aside_orphans(library, orphans)
++        except OSError:
++            self.message.setText(tr("settings.error_move"))
++            return
++        self.message.setText(tr("settings.moved", count=len(moved)))
+diff --git a/src/sweetspot/ui/theme.py b/src/sweetspot/ui/theme.py
+index 34f5cc4..1439787 100644
+--- a/src/sweetspot/ui/theme.py
++++ b/src/sweetspot/ui/theme.py
+@@ -18,7 +18,7 @@ QWidget {{ color: {TEXT}; font-size: 14px; }}
+ #brand {{ color: {TEAL_DARK}; font-size: 20px; font-weight: bold; }}
+ #navigation QPushButton {{ border: none; padding: 14px 12px; background: transparent; }}
+ #navigation QPushButton:checked {{
+-    color: {TEAL}; border-bottom: 3px solid {TEAL}; font-weight: bold;
++    color: {TEAL}; border-bottom: 3px solid {TEAL};
+ }}
+ #navigation QPushButton:focus {{ background: #e6f2f0; }}
+ #title {{ color: {TEAL_DARK}; font-size: 26px; font-weight: bold; }}
+diff --git a/tests/ui/test_settings_page.py b/tests/ui/test_settings_page.py
+new file mode 100644
+index 0000000..c6f38a8
+--- /dev/null
++++ b/tests/ui/test_settings_page.py
+@@ -0,0 +1,94 @@
++# SPDX-License-Identifier: GPL-3.0-only
++"""Profile, folder, backup, restore and leftovers from the screen."""
++
++from datetime import UTC, datetime
++from pathlib import Path
++
++import pytest
++from PySide6.QtWidgets import QApplication
++
++from sweetspot.core.activity import Activity, Modality
++from sweetspot.database.activities import add_activity, list_activities
++from sweetspot.services.settings import load_settings
++from sweetspot.services.startup import start
++from sweetspot.ui import dialogs, recovery_prompt
++from sweetspot.ui.main_window import MainWindow
++
++RIDE = Activity(
++    None, "abc", "2026/2026-01-01_120000_0123abcd.gpx", "gpx",
++    datetime(2026, 1, 1, 12, tzinfo=UTC), 0, Modality.XC, "Ride", "", 60.0, 60.0, 100.0, None,
++    6.0, 8.0, None, None, None, 1,
++)  # fmt: skip
++
++
++def open_window(tmp_path: Path) -> MainWindow:
++    session = start(tmp_path, datetime(2026, 12, 26))
++    return MainWindow(session, tmp_path, datetime(2026, 12, 26).date())
++
++
++def test_saves_the_profile(application: QApplication, tmp_path: Path) -> None:
++    page = open_window(tmp_path).settings_page
++    page.name.setText("Ana")
++    page.language.setCurrentIndex(1)
++    page.save_profile()
++    saved = load_settings(tmp_path)
++    assert (saved.athlete_name, saved.language) == ("Ana", "en")
++    assert "abrir o app" in page.message.text()
++
++
++def test_new_folder_is_used_by_every_page(
++    application: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    window = open_window(tmp_path)
++    monkeypatch.setattr(dialogs, "ask_folder", lambda *_: tmp_path / "rides")
++    window.settings_page.change_folder()
++    assert window.library_page.library == window.import_page.library == tmp_path / "rides"
++
++
++def test_backup_then_restore(
++    application: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    window = open_window(tmp_path / "data")
++    connection = window.session.connection
++    add_activity(connection, RIDE)
++    copy = tmp_path / "copy.zip"
++    monkeypatch.setattr(dialogs, "ask_backup_to_save", lambda *_: copy)
++    monkeypatch.setattr(dialogs, "ask_backup_to_open", lambda *_: copy)
++    monkeypatch.setattr(dialogs, "confirm", lambda *_: True)
++    page = window.settings_page
++    page.make_backup()
++    assert "1 arquivo(s)" in page.message.text()  # the ride file does not exist
++    connection.execute("DELETE FROM activity")
++    connection.commit()
++    page.restore()
++    assert len(list_activities(connection)) == 1
++    assert window.dashboard.cards["count"].value.text() == "1"
++
++
++def test_moves_leftovers_only_after_confirmation(
++    application: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    window = open_window(tmp_path)
++    leftover = Path(window.session.settings.library_folder) / RIDE.file_path
++    leftover.parent.mkdir(parents=True)
++    leftover.write_text("x")
++    monkeypatch.setattr(dialogs, "confirm", lambda *_: False)
++    window.settings_page.clean_orphans()
++    assert leftover.exists()
++    monkeypatch.setattr(dialogs, "confirm", lambda *_: True)
++    window.settings_page.clean_orphans()
++    assert not leftover.exists()
++
++
++def test_damaged_database_can_be_restored(
++    application: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    window = open_window(tmp_path / "data")
++    monkeypatch.setattr(dialogs, "ask_backup_to_save", lambda *_: tmp_path / "copy.zip")
++    window.settings_page.make_backup()
++    window.session.connection.close()
++    (tmp_path / "data" / "library.db").write_bytes(b"garbage" * 100)
++    monkeypatch.setattr(dialogs, "ask_backup_to_open", lambda *_: tmp_path / "copy.zip")
++    monkeypatch.setattr(dialogs, "confirm", lambda *_: True)
++    assert recovery_prompt.offer_restore(tmp_path / "data", datetime(2026, 12, 26))
++    start(tmp_path / "data", datetime(2026, 12, 26))

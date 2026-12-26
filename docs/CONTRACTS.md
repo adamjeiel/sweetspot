@@ -151,6 +151,15 @@ modalidade e intervalo de datas locais, com os dois dias incluídos.
 - Nada é apagado. Banco e configurações danificados são renomeados antes de restaurar.
 - Órfãos: só arquivos com o padrão de nome do app. São listados e, com confirmação, movidos para `recovered/`.
 
+### Troca da pasta de atividades
+
+Copia e confere todos os arquivos antes de salvar a nova pasta. A antiga fica intacta. Em falha, só as
+cópias novas são removidas. Pastas uma dentro da outra são recusadas.
+
+### Inicialização
+
+Logs em `logs/sweetspot.log` (rotativo). Falha no backup automático avisa, mas não impede a abertura.
+
 ## 8. Erros
 
 - Falhas esperadas herdam de `SweetspotError(message_key, **params)`; a `ui/` traduz.
@@ -171,6 +180,13 @@ modalidade e intervalo de datas locais, com os dois dias incluídos.
 | `services/search.py` | `search_activities(connection, filters) -> list[Activity]` |
 | `services/activity_details.py` | `load_series(connection, library, activity_id) -> list[list[Sample]]` |
 | `services/recovery.py` | `open_library`, `restore_damaged_library`, `find_orphans`, `set_aside_orphans` |
+| `i18n/translator.py` | `set_language(language)`, `tr(key, **params) -> str` |
+| `services/startup.py` | `start(data_folder, now) -> Session` |
+| `services/library_folder.py` | `change_library_folder(connection, data_folder, new_folder) -> Settings` |
+| `services/dashboard.py` | `count_activities(connection) -> int` |
+| `services/backup.py` | `last_backup(data_folder) -> datetime \| None` |
+| `services/first_use.py` | `complete_setup(connection, data_folder, athlete_name, language, library_folder)` |
+| `services/activity_details.py` | `load_activity(connection, activity_id) -> Activity` |
 | `importers/gpx.py` | `read_gpx(path: Path) -> GpxTrack` |
 | `core/metrics.py` | `compute_metrics(segments: Sequence[Segment]) -> Metrics` |
 | `database/connection.py` | `open_database(path: Path) -> Connection` |

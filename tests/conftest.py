@@ -7,6 +7,8 @@ from typing import Any
 
 import pytest
 
+from sweetspot.platform.logs import stop_logging
+
 
 @pytest.fixture(autouse=True)
 def close_databases(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
@@ -22,3 +24,10 @@ def close_databases(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
     for connection in opened:
         connection.close()
+
+
+@pytest.fixture(autouse=True)
+def close_log_file() -> Iterator[None]:
+    """Windows cannot delete a temporary folder with an open log file."""
+    yield
+    stop_logging()

@@ -5,11 +5,17 @@ import hashlib
 import sqlite3
 from pathlib import Path
 
+from sweetspot.core.activity import Activity
 from sweetspot.core.errors import ActivityFileError, ImportRejectedError
 from sweetspot.core.metrics import add_distance_and_speed
 from sweetspot.core.sample import Sample
 from sweetspot.database.activities import get_activity
 from sweetspot.importers.gpx import parse_gpx
+
+
+def load_activity(connection: sqlite3.Connection, activity_id: int) -> Activity:
+    """The stored summary of one activity."""
+    return get_activity(connection, activity_id)
 
 
 def load_series(

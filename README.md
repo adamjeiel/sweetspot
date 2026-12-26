@@ -2,7 +2,7 @@
 
 Aplicativo desktop livre, local-first e offline-first para organizar e analisar atividades de ciclismo (estrada, gravel e XC) no Windows e no Linux.
 
-**Estado:** em desenvolvimento. O núcleo está sendo construído e testado; ainda não há interface.
+**Estado:** em desenvolvimento. O núcleo está sendo construído e testado; a interface começou pelo dashboard (`uv run sweetspot`).
 
 ## Princípios
 

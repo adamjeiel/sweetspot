@@ -55,6 +55,12 @@ def create_backup(connection: sqlite3.Connection, data_folder: Path, destination
     return Backup(destination, missing)
 
 
+def last_backup(data_folder: Path) -> datetime | None:
+    """When the newest automatic backup was written."""
+    times = [path.stat().st_mtime for path in (data_folder / "backups").glob("auto-*.zip")]
+    return datetime.fromtimestamp(max(times)) if times else None
+
+
 def automatic_backup(
     connection: sqlite3.Connection, data_folder: Path, now: datetime
 ) -> Backup | None:

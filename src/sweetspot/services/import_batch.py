@@ -4,6 +4,7 @@
 import logging
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 
 from sweetspot.core.activity import Activity, Modality
@@ -14,6 +15,7 @@ from sweetspot.core.errors import (
     ImportRejectedError,
     SweetspotError,
 )
+from sweetspot.platform.files import local_utc_offset_s
 from sweetspot.services.import_activity import Preview, prepare_gpx, save_activity
 
 logger = logging.getLogger(__name__)
@@ -27,6 +29,7 @@ class BatchItem:
     error: SweetspotError | None = None
     file_hash: str = ""
     title: str = ""
+    day: date | None = None  # local date of the ride
     distance_m: float = 0.0
     needs_cycling_confirmation: bool = False
     suspected_indoor: bool = False
@@ -70,10 +73,12 @@ def _same_ride(a: Preview, b: Preview) -> bool:
 
 
 def _summary(path: Path, preview: Preview, in_batch: list[Path]) -> BatchItem:
+    start = preview.track.start_time_utc
     return BatchItem(
         path=path,
         file_hash=preview.file_hash,
         title=preview.default_title,
+        day=(start + timedelta(seconds=local_utc_offset_s(start))).date(),
         distance_m=preview.metrics.distance_m,
         needs_cycling_confirmation=preview.track.activity_type is None,
         suspected_indoor=preview.metrics.suspected_indoor,

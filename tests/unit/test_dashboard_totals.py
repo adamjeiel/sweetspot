@@ -39,6 +39,11 @@ def test_sums_ignore_missing_values() -> None:
     assert totals.distance_m == 1000
     assert totals.moving_time_s == 120
     assert totals.elevation_gain_m is None
+    assert totals.distance_by_modality_m == {
+        Modality.ROAD: 0,
+        Modality.GRAVEL: 0,
+        Modality.XC: 1000,
+    }
     assert totals.count_by_modality == {Modality.ROAD: 1, Modality.GRAVEL: 0, Modality.XC: 1}
 
 

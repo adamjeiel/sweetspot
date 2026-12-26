@@ -53,3 +53,7 @@ class DatabaseDamagedError(SweetspotError):
 
 class DatabaseNewerError(SweetspotError):
     """The database was made by a newer version of the app."""
+
+
+class LibraryFolderError(SweetspotError):
+    """The activity folder could not be changed. The old one stays in use."""

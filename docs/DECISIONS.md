@@ -19,6 +19,9 @@
 | 13 | (2026-12-26) Excluir manda o arquivo para a lixeira do sistema, via Qt | Recuperável, sem dependência nova |
 | 14 | (2026-12-26) A semana começa no domingo | Preferência do autor |
 | 15 | (2026-12-26) Backup automático diário ao abrir, mantendo 7 | Simples e limitado |
+| 16 | (2026-12-26) Trocar de pasta copia, confere e mantém a antiga | Não arriscar arquivos |
+| 17 | (2026-12-26) Lixeira do Qt confirmada no computador do autor | Teste manual |
+| 18 | (2026-12-26) Dashboard parte do mockup do autor, sem a coluna lateral nem a meta anual | Ficam como referência para depois |
 
 ## Em avaliação
 

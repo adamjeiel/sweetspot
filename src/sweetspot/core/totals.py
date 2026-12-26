@@ -17,6 +17,7 @@ class Totals:
     moving_time_s: float | None
     elevation_gain_m: float | None
     count_by_modality: dict[Modality, int]
+    distance_by_modality_m: dict[Modality, float]
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,9 @@ def total(activities: list[Activity]) -> Totals:
         moving_time_s=_sum(a.moving_time_s for a in activities),
         elevation_gain_m=_sum(a.elevation_gain_m for a in activities),
         count_by_modality={m: sum(a.modality == m for a in activities) for m in Modality},
+        distance_by_modality_m={
+            m: sum(a.distance_m or 0.0 for a in activities if a.modality == m) for m in Modality
+        },
     )
 
 

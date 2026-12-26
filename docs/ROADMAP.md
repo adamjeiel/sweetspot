@@ -11,9 +11,9 @@ A ordem é sugerida e pode mudar.
 - [ ] Fechar contratos e modelo de dados
 - [x] Modelos, banco e migrações
 - [x] Importação, validação e duplicidade
-- [ ] Carregador de traduções, inicialização e troca da pasta de atividades
-- [ ] Biblioteca e detalhes
-- [ ] Gráficos e dashboard
+- [x] Carregador de traduções, inicialização e troca da pasta de atividades
+- [x] Biblioteca e detalhes
+- [x] Gráficos e dashboard
 - [x] Backup, restauração e recuperação
 - [ ] Primeiro uso, traduções e instaladores
 

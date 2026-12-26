@@ -37,20 +37,20 @@ Formatos: `.gpx` e `.fit`. Só ciclismo ao ar livre. Em lote, cada arquivo é in
 
 - Leitor: `xml.etree.ElementTree` (biblioteca padrão). XML com `DOCTYPE` é rejeitado.
 - Obrigatórios: pontos de trilha (`trkpt`) com posição e horário. Rotas sem horário são rejeitadas.
-- `trk/type`: aceita `cycling`; outro valor é rejeitado. Ausente, o usuário confirma **(proposta)**.
+- `trk/type`: aceita `cycling`; outro valor é rejeitado. Ausente, o usuário confirma.
 - Modalidade: o usuário escolhe. Em lote, escolhe uma para todos e pode ajustar cada uma.
 - Indoor não é identificável com segurança. Sem posições, é rejeitado. Com menos de 5 km/h de média
-  sobre o tempo total, o app avisa e o usuário decide **(proposta)**.
+  sobre o tempo total, o app avisa e o usuário decide.
 - `name` vira o título inicial.
 - Sensores: `hr`, `cad` e `power`, quando existirem.
-- Horários são UTC, sem offset local. `utc_offset_s` vem do fuso do computador na data da atividade **(proposta)**.
+- Horários são UTC, sem offset local. `utc_offset_s` vem do fuso do computador na data da atividade.
 
 ### FIT
 
 - Leitor: `fitdecode` (a validar com FITs reais).
 - Aceita `sport = cycling`. Rejeita `indoor_cycling`, `spin` e `virtual_activity`.
 - `road` é `road`, `gravel_cycling` é `gravel`, `mountain` é `xc`.
-- `generic` ou ausente: o usuário escolhe **(proposta)**. Outros: rejeitados **(proposta)**.
+- `generic` ou ausente: o usuário escolhe. Outros (ciclocross, pista etc.): rejeitados.
 - Obrigatórios: instante de início e duração. GPS e sensores são opcionais.
 
 ## 4. Duplicidade
@@ -63,15 +63,15 @@ Formatos: `.gpx` e `.fit`. Só ciclismo ao ar livre. Em lote, cada arquivo é in
 
 | Campo | GPX (calculado pelo app) | FIT (do aparelho) |
 |---|---|---|
-| `distance_m` | soma entre pontos consecutivos (haversine), por segmento | total do arquivo |
+| `distance_m` | soma (haversine) dos intervalos em movimento, por segmento | total do arquivo |
 | `elapsed_time_s` | último menos primeiro horário | `total_elapsed_time` |
-| `moving_time_s` | soma dos intervalos com 2 km/h ou mais **(proposta)** | `total_timer_time` |
-| `elevation_gain_m` | subidas acumuladas com limiar de 3 m **(proposta)** | `total_ascent` |
+| `moving_time_s` | soma dos intervalos com 2 km/h ou mais | `total_timer_time` |
+| `elevation_gain_m` | subidas acumuladas com limiar de 1 m | `total_ascent` |
 | `avg_speed_kmh` | distância sobre tempo em movimento | idem |
-| `max_speed_kmh` | maior média em janela de 5 s ou mais **(proposta)** | valor do arquivo |
+| `max_speed_kmh` | maior média no menor trecho de 10 s ou mais, até 30 s **(a calibrar)** | valor do arquivo |
 
 - Dado ausente fica `None`.
-- O dashboard mostra o tempo em movimento.
+- O dashboard mostra o tempo em movimento. A semana vai de **domingo a sábado**, pela data local.
 - `processing_version` é gravado em cada atividade. Mudar uma regra acima muda a versão.
 
 ## 6. Modelos (`core/`)
@@ -123,10 +123,33 @@ O usuário pode editar `title`, `notes` e `modality`, e excluir atividades (com 
 
 ## 7. Armazenamento
 
+- A pasta `AAAA` e o nome do arquivo usam a data local do pedal.
+- Médias de sensores: média simples dos pontos que têm o dado.
+
 - O app **copia** o arquivo para a pasta escolhida pelo usuário; o arquivo de origem não é tocado.
 - Nome: `AAAA/AAAA-MM-DD_HHMMSS_<8 primeiros do hash>.gpx` (ou `.fit`)..
 - SQLite guarda catálogo e resumos. As séries (`Sample`) são lidas do arquivo ao abrir a atividade.
 - O backup inclui banco, configurações **e arquivos de atividade**.
+
+Excluir uma atividade move a cópia para a **lixeira do sistema**. Se isso falhar, nada é excluído. A `ui/`
+fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
+
+### Backup
+
+- Um `.zip` com banco, configurações, arquivos de atividade e um SHA-256 de cada item.
+- Automático: um por dia de uso, ao abrir o app, mantendo os 7 últimos. Manuais nunca são apagados pelo app.
+- Restaurar valida tudo antes, cria um backup de segurança e mantém a pasta de atividades atual.
+- Restaurar não apaga arquivos que não estejam no backup.
+
+### Pesquisa
+
+Por palavras no título e nas notas (sem diferenciar maiúsculas e acentos; todas precisam aparecer),
+modalidade e intervalo de datas locais, com os dois dias incluídos.
+
+### Recuperação
+
+- Nada é apagado. Banco e configurações danificados são renomeados antes de restaurar.
+- Órfãos: só arquivos com o padrão de nome do app. São listados e, com confirmação, movidos para `recovered/`.
 
 ## 8. Erros
 
@@ -137,4 +160,24 @@ O usuário pode editar `title`, `notes` e `modality`, e excluir atividades (com 
 
 ## 9. Assinaturas
 
-Serão definidas módulo a módulo, depois de validar os leitores com arquivos reais.
+| Arquivo | Assinatura |
+|---|---|
+| `services/edit_activity.py` | `edit_activity(connection, activity_id, title, notes, modality) -> Activity` |
+| `services/delete_activity.py` | `delete_activity(connection, library, activity_id, move_to_trash) -> None` |
+| `services/import_batch.py` | `prepare_batch(connection, paths)`, `save_batch(connection, library, choices)` |
+| `services/dashboard.py` | `load_dashboard(connection, day) -> Dashboard` |
+| `services/settings.py` | `load_settings(data_folder)`, `save_settings(data_folder, settings)` |
+| `services/backup.py` | `create_backup`, `automatic_backup`, `restore_backup` |
+| `services/search.py` | `search_activities(connection, filters) -> list[Activity]` |
+| `services/activity_details.py` | `load_series(connection, library, activity_id) -> list[list[Sample]]` |
+| `services/recovery.py` | `open_library`, `restore_damaged_library`, `find_orphans`, `set_aside_orphans` |
+| `importers/gpx.py` | `read_gpx(path: Path) -> GpxTrack` |
+| `core/metrics.py` | `compute_metrics(segments: Sequence[Segment]) -> Metrics` |
+| `database/connection.py` | `open_database(path: Path) -> Connection` |
+| `database/activities.py` | `add_activity(connection, activity) -> Activity`, `list_activities(connection) -> list[Activity]` |
+| `importers/gpx.py` | `parse_gpx(data: bytes) -> GpxTrack` |
+| `services/import_activity.py` | `prepare_gpx(connection, path) -> Preview`, `save_activity(connection, library, preview, modality) -> Activity` |
+
+`GpxTrack`: `title`, `activity_type`, `start_time_utc`, `segments` (listas de `Sample`).
+No leitor, `distance_m` e `speed_kmh` de cada `Sample` ficam `None`; `load_series` os preenche.
+A distância recomeça em zero em cada segmento, e a velocidade usa a mesma janela da velocidade máxima.

@@ -2,7 +2,7 @@
 
 Aplicativo desktop livre, local-first e offline-first para organizar e analisar atividades de ciclismo (estrada, gravel e XC) no Windows e no Linux.
 
-**Estado:** planejamento. Ainda não há aplicativo para executar.
+**Estado:** em desenvolvimento. O núcleo está sendo construído e testado; ainda não há interface.
 
 ## Princípios
 

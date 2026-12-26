@@ -13,11 +13,14 @@
 | 7 | Interface em `pt-BR` e `en` desde o início | Evita retrabalho |
 | 8 | (2026-12-26) Aceitar GPX além de FIT | As exportações usadas do Strava são GPX |
 | 9 | (2026-12-26) Ler GPX com a biblioteca padrão | Sem dependência nova |
+| 10 | (2026-12-26) Distância em movimento, elevação com limiar de 1 m | Mais próximo do Strava no pedal de referência |
+| 11 | (2026-12-26) Camada `platform/` mantida; leitor de GPX próprio em `importers/` | Separação de responsabilidades |
+| 12 | (2026-12-26) Rumo decidido em conjunto; o agente implementa e explica | O autor quer aprender |
+| 13 | (2026-12-26) Excluir manda o arquivo para a lixeira do sistema, via Qt | Recuperável, sem dependência nova |
+| 14 | (2026-12-26) A semana começa no domingo | Preferência do autor |
+| 15 | (2026-12-26) Backup automático diário ao abrir, mantendo 7 | Simples e limitado |
 
 ## Em avaliação
 
 - `fitdecode` (MIT) como leitor, a validar com FITs reais.
-- Camada `platform/` para caminhos, escrita atômica e backups.
-- Quem implementa: agente ou modo guia.
-- Modalidade quando `sub_sport` é genérico; ciclocross, pista e outros.
-- Limiares de GPX: 2 km/h para movimento, 3 m para elevação, aviso de indoor.
+- Regra de velocidade máxima, a calibrar com mais pedais.

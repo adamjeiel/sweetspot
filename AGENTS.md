@@ -45,6 +45,10 @@ Se a tarefa puder afetar dados do usuário, arquitetura, contratos ou escopo, pa
 - Comentário explica o porquê, não repete o código.
 - Sem `print` (use logging) e sem `except: pass`.
 
+## Como trabalhamos
+
+O rumo é decidido em conjunto. O agente implementa e explica tudo o que escreveu: o que faz, por que e como testar.
+
 ## Idiomas
 
 - Conversa com o usuário: português do Brasil.

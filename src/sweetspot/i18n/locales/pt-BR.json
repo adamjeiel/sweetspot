@@ -1,3 +1,26 @@
 {
-  "app.name": "Sweetspot"
+  "app.name": "Sweetspot",
+  "import.error_unreadable": "Não foi possível ler o arquivo.",
+  "import.error_corrupted": "O arquivo está corrompido.",
+  "import.error_unsafe_xml": "O arquivo contém uma estrutura não permitida.",
+  "import.error_no_single_track": "O arquivo precisa ter exatamente uma atividade GPX.",
+  "import.error_not_cycling": "A atividade não é de ciclismo ({type}).",
+  "import.error_no_points": "O arquivo não tem pontos suficientes.",
+  "import.error_missing_time": "Há pontos sem horário válido.",
+  "import.error_time_order": "Os horários estão fora de ordem.",
+  "import.error_bad_position": "Há pontos com posição inválida.",
+  "import.error_duplicate": "Este arquivo já foi importado.",
+  "import.error_cannot_save": "Não foi possível salvar a atividade. A biblioteca não foi alterada.",
+  "activity.error_not_found": "Atividade não encontrada.",
+  "activity.error_empty_title": "O título não pode ficar vazio.",
+  "activity.error_cannot_delete": "Não foi possível mover o arquivo para a lixeira. A atividade não foi excluída.",
+  "import.error_unexpected": "Erro inesperado ao ler este arquivo. Nada foi salvo dele.",
+  "import.error_file_changed": "O arquivo mudou depois da verificação. Importe novamente.",
+  "settings.error_unreadable": "O arquivo de configurações está danificado.",
+  "backup.error_create": "Não foi possível criar o backup.",
+  "backup.error_invalid": "Este backup é inválido ou de uma versão mais nova. Nada foi alterado.",
+  "backup.error_restore": "A restauração falhou no meio. Use o backup de segurança criado antes dela.",
+  "activity.error_file": "O arquivo desta atividade está ausente ou foi alterado. Restaure um backup.",
+  "database.error_damaged": "O banco de dados está danificado. Restaure um backup.",
+  "database.error_newer": "Este banco foi criado por uma versão mais nova do Sweetspot. Atualize o aplicativo."
 }

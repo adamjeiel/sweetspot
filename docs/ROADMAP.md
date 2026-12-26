@@ -5,14 +5,16 @@ A ordem é sugerida e pode mudar.
 ## MVP
 
 - [x] Estrutura e documentação inicial
-- [ ] Validar a leitura de GPX e, depois, `fitdecode` com FITs reais
+- [x] Validar a leitura de GPX
+- [ ] Validar `fitdecode` com FITs reais
 - [ ] Testar o empacotamento com PyInstaller no Windows e no Linux
 - [ ] Fechar contratos e modelo de dados
-- [ ] Modelos, banco e migrações
-- [ ] Importação, validação e duplicidade
+- [x] Modelos, banco e migrações
+- [x] Importação, validação e duplicidade
+- [ ] Carregador de traduções, inicialização e troca da pasta de atividades
 - [ ] Biblioteca e detalhes
 - [ ] Gráficos e dashboard
-- [ ] Backup, restauração e recuperação
+- [x] Backup, restauração e recuperação
 - [ ] Primeiro uso, traduções e instaladores
 
 ## Depois

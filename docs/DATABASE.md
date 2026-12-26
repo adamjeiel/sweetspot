@@ -1,12 +1,12 @@
-# Banco de dados (rascunho)
+# Banco de dados
 
-SQLite com SQL direto, sem ORM. O esquema abaixo ainda não é uma migração: ele será validado com arquivos reais antes.
+SQLite com SQL direto, sem ORM. O esquema abaixo é a migração `0001_initial.sql`.
 
 ## Como funcionam as migrações
 
 Arquivos numerados em `src/sweetspot/database/migrations/` (`0001_initial.sql`). O número da última aplicada fica em `PRAGMA user_version`. Uma migração publicada nunca é editada: cria-se outra. Antes de migrar, faz-se backup.
 
-## Tabela `activity` (proposta)
+## Tabela `activity`
 
 ```sql
 CREATE TABLE activity (

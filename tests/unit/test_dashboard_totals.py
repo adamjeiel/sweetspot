@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Period limits: Sunday, local date, month and year."""
+
+from dataclasses import replace
+from datetime import UTC, date, datetime
+
+from sweetspot.core.activity import Activity, Modality
+from sweetspot.core.totals import build_dashboard, week_start
+
+RIDE = Activity(
+    None, "abc", "a.gpx", "gpx", datetime(2026, 12, 27, 12, tzinfo=UTC), -10800, Modality.XC,
+    "Ride", "", 60.0, 60.0, 1000.0, None, 6.0, 8.0, None, None, None, 1,
+)  # fmt: skip
+
+
+def on(*moment: int) -> Activity:
+    return replace(RIDE, start_time_utc=datetime(*moment, tzinfo=UTC))
+
+
+def test_week_starts_on_sunday() -> None:
+    assert week_start(date(2026, 12, 27)) == date(2026, 12, 27)  # Sunday
+    assert week_start(date(2026, 12, 26)) == date(2026, 12, 20)  # Saturday
+
+
+def test_local_date_decides_the_week() -> None:
+    # 02:00 UTC on Sunday is still Saturday night at UTC-3.
+    activities = [on(2026, 12, 27, 2), on(2026, 12, 27, 12)]
+    assert build_dashboard(activities, date(2026, 12, 27)).week.count == 1
+
+
+def test_week_can_cross_the_year() -> None:
+    result = build_dashboard([on(2026, 12, 29, 12), on(2027, 1, 1, 12)], date(2027, 1, 1))
+    assert (result.week.count, result.month.count, result.year.count) == (2, 1, 1)
+
+
+def test_sums_ignore_missing_values() -> None:
+    other = replace(RIDE, distance_m=None, modality=Modality.ROAD)
+    totals = build_dashboard([RIDE, other], date(2026, 12, 27)).week
+    assert totals.distance_m == 1000
+    assert totals.moving_time_s == 120
+    assert totals.elevation_gain_m is None
+    assert totals.count_by_modality == {Modality.ROAD: 1, Modality.GRAVEL: 0, Modality.XC: 1}
+
+
+def test_empty_library() -> None:
+    assert build_dashboard([], date(2026, 1, 1)).year.distance_m is None

@@ -1,3 +1,26 @@
 {
-  "app.name": "Sweetspot"
+  "app.name": "Sweetspot",
+  "import.error_unreadable": "The file could not be read.",
+  "import.error_corrupted": "The file is corrupted.",
+  "import.error_unsafe_xml": "The file contains a structure that is not allowed.",
+  "import.error_no_single_track": "The file must contain exactly one GPX activity.",
+  "import.error_not_cycling": "The activity is not cycling ({type}).",
+  "import.error_no_points": "The file does not have enough points.",
+  "import.error_missing_time": "Some points have no valid time.",
+  "import.error_time_order": "The times are out of order.",
+  "import.error_bad_position": "Some points have an invalid position.",
+  "import.error_duplicate": "This file was already imported.",
+  "import.error_cannot_save": "The activity could not be saved. The library was not changed.",
+  "activity.error_not_found": "Activity not found.",
+  "activity.error_empty_title": "The title cannot be empty.",
+  "activity.error_cannot_delete": "The file could not be moved to the trash. The activity was not deleted.",
+  "import.error_unexpected": "Unexpected error with this file. Nothing from it was saved.",
+  "import.error_file_changed": "The file changed after it was checked. Import it again.",
+  "settings.error_unreadable": "The settings file is damaged.",
+  "backup.error_create": "The backup could not be created.",
+  "backup.error_invalid": "This backup is invalid or from a newer version. Nothing was changed.",
+  "backup.error_restore": "The restore failed partway. Use the safety backup made before it.",
+  "activity.error_file": "The file of this activity is missing or was changed. Restore a backup.",
+  "database.error_damaged": "The database is damaged. Restore a backup.",
+  "database.error_newer": "This database was made by a newer Sweetspot. Update the app."
 }

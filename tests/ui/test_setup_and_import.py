@@ -74,7 +74,7 @@ def test_import_needs_a_mark_and_a_modality(application: QApplication, tmp_path:
     assert [a.title for a in list_activities(session.connection)] == ["a.gpx"]
     assert page.table.item(0, STATUS).text() == "Importado"
     assert not page.save_button.isEnabled()
-    assert window.dashboard.cards["count"].value.text() == "1"
+    assert window.header.badge.text() == "1"
 
 
 def test_each_row_can_have_its_own_modality(application: QApplication, tmp_path: Path) -> None:

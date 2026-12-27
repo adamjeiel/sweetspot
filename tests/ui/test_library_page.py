@@ -77,4 +77,4 @@ def test_delete_asks_first(
     page.table.selectRow(0)
     page.delete_selected()
     assert len(list_activities(window.session.connection)) == left
-    assert window.dashboard.cards["count"].value.text() == str(left)
+    assert window.header.badge.text() == str(left)

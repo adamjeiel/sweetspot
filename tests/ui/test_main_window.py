@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The dashboard shows the library and navigation changes pages."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from sweetspot.core.activity import Activity, Modality
 from sweetspot.database.activities import add_activity
+from sweetspot.services.settings import load_settings
 from sweetspot.services.startup import start
 from sweetspot.ui.main_window import MainWindow
 
@@ -20,18 +22,38 @@ RIDE = Activity(
 
 def test_empty_library(application: QApplication, tmp_path: Path) -> None:
     window = MainWindow(start(tmp_path, datetime(2026, 12, 26)), tmp_path, TODAY)
-    assert window.dashboard.cards["year"].value.text() == "0,0 km"
+    assert window.year_page.stats.cards["distance"].value.text() == "0,0"
+    assert window.year_page.stats.cards["zone"].value.text() == "—"
     assert not window.dashboard.empty.isHidden()
 
 
 def test_shows_totals_and_changes_page(application: QApplication, tmp_path: Path) -> None:
     session = start(tmp_path, datetime(2026, 12, 26))
-    add_activity(session.connection, RIDE)
+    ride = replace(RIDE, climbing_time_s=600.0, hr_seconds={150: 100.0, 190: 20.0})
+    add_activity(session.connection, ride)
     window = MainWindow(session, tmp_path, TODAY)
-    cards = window.dashboard.cards
-    assert cards["week"].value.text() == "30,5 km"
+    cards = window.dashboard.periods["week"].cards
+    assert cards["distance"].value.text() == "30,5"
     assert cards["time"].value.text() == "1h 30m"
-    assert cards["elevation"].value.text() == "800 m"
-    assert window.dashboard.bars[Modality.XC].bar.value() == 1000
+    assert cards["elevation"].value.text() == "800"
+    assert cards["climbing"].value.text() == "0h 10m"
+    assert cards["power"].value.text() == "—"
+    assert cards["zone"].value.text() == "Z3"
+    assert window.header.badge.text() == "1"
+    assert window.dashboard.modalities.bars[Modality.XC].bar.value() == 1000
     window.buttons.button(1).click()
-    assert window.stack.currentIndex() == 1
+    assert window.stack.currentWidget() is window.year_page
+
+
+def test_typed_maximum_heart_rate_changes_the_zone(
+    application: QApplication, tmp_path: Path
+) -> None:
+    session = start(tmp_path, datetime(2026, 12, 26))
+    add_activity(session.connection, replace(RIDE, hr_seconds={150: 100.0}))
+    window = MainWindow(session, tmp_path, TODAY)
+    zone = window.year_page.stats.cards["zone"].value
+    assert zone.text() == "Z5"  # estimated maximum is 150
+    window.settings_page.max_hr.setValue(200)
+    window.settings_page.save_heart_rate()
+    assert zone.text() == "Z3"
+    assert load_settings(tmp_path).max_heart_rate_bpm == 200

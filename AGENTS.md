@@ -6,6 +6,10 @@ Este é o único guia. Se existirem `CLAUDE.md` ou `GEMINI.md`, eles só apontam
 
 Aplicativo desktop (Windows e Linux) para organizar e analisar atividades de ciclismo. Livre (GPL-3.0), local-first, offline-first, um atleta por instalação.
 
+O escopo está em `docs/SCOPE.md`. Em 2026-12-26 o autor incluiu no MVP as zonas de frequência
+cardíaca e o recálculo de atividades já importadas. Zonas de potência, FTP e planejamento de treino
+continuam fora.
+
 ## Quando um pedido contraria este guia
 
 Antes de agir, confirme duas coisas com o usuário:
@@ -57,6 +61,8 @@ O rumo é decidido em conjunto. O agente implementa e explica tudo o que escreve
 ## Dados
 
 - O arquivo importado (GPX ou FIT) é a fonte original e nunca é modificado.
+- Antes de mudar a estrutura do banco, o app guarda uma cópia. O recálculo só preenche valores
+  derivados e nunca altera o que o usuário editou.
 - XML com `DOCTYPE` é rejeitado antes da leitura.
 - Escrita atômica para todo arquivo gravado pelo app.
 - Uma importação nunca deixa atividade pela metade.

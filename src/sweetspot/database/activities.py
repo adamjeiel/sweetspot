@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Save and read activities with plain SQL."""
 
+import json
 import sqlite3
 from dataclasses import asdict, replace
 from datetime import datetime
@@ -9,11 +10,16 @@ from sweetspot.core.activity import Activity, Modality
 from sweetspot.core.errors import ActivityNotFoundError, DuplicateActivityError
 
 
+def _to_json(hr_seconds: dict[int, float] | None) -> str | None:
+    return None if hr_seconds is None else json.dumps(hr_seconds)
+
+
 def add_activity(connection: sqlite3.Connection, activity: Activity) -> Activity:
     """Insert a new activity and return it with its id."""
     values = asdict(activity)
     del values["id"]
     values["start_time_utc"] = activity.start_time_utc.isoformat()
+    values["hr_seconds"] = _to_json(activity.hr_seconds)
     # Column names come from the dataclass, never from the user.
     columns = ", ".join(values)
     marks = ", ".join(f":{name}" for name in values)
@@ -33,6 +39,9 @@ def _from_row(row: sqlite3.Row) -> Activity:
     values = dict(row)
     values["start_time_utc"] = datetime.fromisoformat(values["start_time_utc"])
     values["modality"] = Modality(values["modality"])
+    if values["hr_seconds"] is not None:
+        stored = json.loads(values["hr_seconds"])
+        values["hr_seconds"] = {int(bpm): seconds for bpm, seconds in stored.items()}
     return Activity(**values)
 
 
@@ -65,6 +74,23 @@ def update_details(
         cursor = connection.execute(query, (title, notes, modality, activity_id))
     if cursor.rowcount == 0:
         raise ActivityNotFoundError("activity.error_not_found")
+
+
+def update_processed(
+    connection: sqlite3.Connection,
+    activity_id: int,
+    climbing_time_s: float | None,
+    hr_seconds: dict[int, float] | None,
+    processing_version: int,
+) -> None:
+    """Store values calculated again from the activity file."""
+    query = (
+        "UPDATE activity SET climbing_time_s = ?, hr_seconds = ?, processing_version = ? "
+        "WHERE id = ?"
+    )
+    values = (climbing_time_s, _to_json(hr_seconds), processing_version, activity_id)
+    with connection:
+        connection.execute(query, values)
 
 
 def delete_row(connection: sqlite3.Connection, activity_id: int) -> None:

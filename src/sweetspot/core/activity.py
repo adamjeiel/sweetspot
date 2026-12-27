@@ -37,3 +37,5 @@ class Activity:
     avg_power_w: float | None
     avg_cadence_rpm: float | None
     processing_version: int
+    climbing_time_s: float | None = None
+    hr_seconds: dict[int, float] | None = None  # moving seconds at each bpm

@@ -8,12 +8,13 @@ from datetime import datetime
 
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from sweetspot.core.errors import DatabaseDamagedError, SweetspotError
+from sweetspot.core.errors import DatabaseDamagedError, SettingsError, SweetspotError
 from sweetspot.i18n.translator import set_language, tr
 from sweetspot.services.startup import default_data_folder, start
 from sweetspot.ui.main_window import MainWindow
-from sweetspot.ui.recovery_prompt import offer_restore
+from sweetspot.ui.recovery_prompt import offer_restore, offer_settings_recovery
 from sweetspot.ui.setup_dialog import SetupDialog
+from sweetspot.ui.smoke import run_smoke_test
 from sweetspot.ui.theme import apply_theme
 
 logger = logging.getLogger(__name__)
@@ -23,11 +24,19 @@ def main() -> int:
     """Open the library and show the window."""
     application = QApplication(sys.argv)
     apply_theme(application)
+    if "--smoke-test" in sys.argv:
+        return run_smoke_test(application)
     data_folder = default_data_folder()
     now = datetime.now()
     try:
         try:
-            session = start(data_folder, now)
+            try:
+                session = start(data_folder, now)
+            except SettingsError:
+                logger.exception("Damaged settings")
+                if not offer_settings_recovery(data_folder, now):
+                    return 1
+                session = start(data_folder, now)
         except DatabaseDamagedError:
             logger.exception("Damaged database")
             if not offer_restore(data_folder, now):

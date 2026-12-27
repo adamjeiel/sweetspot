@@ -13,6 +13,7 @@ from sweetspot.database.activities import list_activities
 from sweetspot.database.snapshot import check_database, copy_database, replace_contents
 from sweetspot.platform.archive import extract_archive, write_archive
 from sweetspot.platform.files import atomic_write
+from sweetspot.services.reprocess import reprocess_library
 from sweetspot.services.settings import load_settings, save_settings
 
 KEPT_AUTOMATIC = 7
@@ -125,4 +126,6 @@ def restore_backup(
             save_settings(data_folder, replace(saved, library_folder=current.library_folder))
         except (OSError, sqlite3.Error) as exc:
             raise BackupError("backup.error_restore") from exc
+    # The backup may come from an older version of the app.
+    reprocess_library(connection, library)
     return safety

@@ -62,7 +62,7 @@ def test_backup_then_restore(
     connection.commit()
     page.restore()
     assert len(list_activities(connection)) == 1
-    assert window.dashboard.cards["count"].value.text() == "1"
+    assert window.header.badge.text() == "1"
 
 
 def test_moves_leftovers_only_after_confirmation(

@@ -8,10 +8,11 @@ from datetime import datetime
 from pathlib import Path
 
 from sweetspot.core.errors import BackupError
-from sweetspot.platform.logs import start_logging
+from sweetspot.platform.logs import start_logging, stop_logging
 from sweetspot.platform.paths import data_dir
 from sweetspot.services.backup import automatic_backup
 from sweetspot.services.recovery import open_library
+from sweetspot.services.reprocess import reprocess_library
 from sweetspot.services.settings import Settings, load_settings
 
 logger = logging.getLogger(__name__)
@@ -47,4 +48,10 @@ def start(data_folder: Path, now: datetime) -> Session:
     except (BackupError, OSError):
         logger.exception("Automatic backup failed")
         backup_failed = True
+    reprocess_library(connection, Path(settings.library_folder))
     return Session(connection, settings, first_use, backup_failed)
+
+
+def release_log() -> None:
+    """Close the log file, so its folder can be removed."""
+    stop_logging()

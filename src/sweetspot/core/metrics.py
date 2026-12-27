@@ -14,6 +14,11 @@ MAX_SPEED_WINDOW_S = 10.0
 # A longer span includes a recording gap, so it says nothing about top speed.
 MAX_SPEED_SPAN_LIMIT_S = 30.0
 INDOOR_SPEED_KMH = 5.0
+CLIMB_SLOPE = 0.03
+# Slope is measured over this distance, because point to point altitude is noisy.
+CLIMB_CHUNK_M = 50.0
+# A longer silence says nothing about the heart rate in between.
+HR_GAP_S = 30.0
 
 Segment = Sequence[Sample]
 Step = tuple[float, float]  # (meters, seconds) between two neighbour points
@@ -30,6 +35,8 @@ class Metrics:
     avg_speed_kmh: float | None
     max_speed_kmh: float | None
     suspected_indoor: bool
+    climbing_time_s: float | None = None
+    hr_seconds: dict[int, float] | None = None
 
 
 def distance_between(a: Sample, b: Sample) -> float:
@@ -66,6 +73,41 @@ def _elevation_gain(segment: Segment) -> float:
             gain += max(height - reference, 0.0)
             reference = height
     return gain
+
+
+def climbing_time(segments: Sequence[Segment]) -> float:
+    """Moving time on stretches that climb 3% or more."""
+    total = 0.0
+    for segment in segments:
+        meters, seconds, bottom = 0.0, 0.0, 0.0
+        for a, b in zip(segment, segment[1:], strict=False):
+            step = (distance_between(a, b), b.offset_s - a.offset_s)
+            if a.altitude_m is None or b.altitude_m is None:
+                meters, seconds = 0.0, 0.0
+                continue
+            if not _is_moving(step):
+                continue
+            if meters == 0.0:
+                bottom = a.altitude_m
+            meters += step[0]
+            seconds += step[1]
+            if meters >= CLIMB_CHUNK_M:
+                if (b.altitude_m - bottom) / meters >= CLIMB_SLOPE:
+                    total += seconds
+                meters, seconds = 0.0, 0.0
+    return total
+
+
+def heart_rate_seconds(segments: Sequence[Segment]) -> dict[int, float]:
+    """Moving time at each heart rate, so zones can be recalculated at any time."""
+    result: dict[int, float] = {}
+    for segment in segments:
+        for a, b in zip(segment, segment[1:], strict=False):
+            step = (distance_between(a, b), b.offset_s - a.offset_s)
+            if b.heart_rate_bpm is None or step[1] > HR_GAP_S or not _is_moving(step):
+                continue
+            result[b.heart_rate_bpm] = result.get(b.heart_rate_bpm, 0.0) + step[1]
+    return result
 
 
 def window_speeds(steps: list[Step]) -> list[float | None]:
@@ -122,4 +164,6 @@ def compute_metrics(segments: Sequence[Segment]) -> Metrics:
         avg_speed_kmh=distance / moving_time * 3.6 if moving_time else None,
         max_speed_kmh=max(maximums, default=None),
         suspected_indoor=elapsed > 0 and raw_distance / elapsed * 3.6 < INDOOR_SPEED_KMH,
+        climbing_time_s=climbing_time(segments) if has_altitude else None,
+        hr_seconds=heart_rate_seconds(segments) or None,
     )

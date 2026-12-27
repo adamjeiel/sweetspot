@@ -34,6 +34,15 @@ CREATE TABLE activity (
 CREATE INDEX idx_activity_start ON activity (start_time_utc);
 ```
 
+## Migração `0002_climbing_and_heart_rate.sql`
+
+```sql
+ALTER TABLE activity ADD COLUMN climbing_time_s REAL;
+ALTER TABLE activity ADD COLUMN hr_seconds TEXT;  -- JSON: {"150": 42.0}
+```
+
+Antes de aplicar, o app guarda o banco antigo em `library-before-v2.db`.
+
 ## Para quem está aprendendo
 
 - `PRIMARY KEY`: identifica cada linha.

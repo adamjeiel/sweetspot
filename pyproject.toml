@@ -1,6 +1,6 @@
 [project]
 name = "sweetspot"
-version = "0.0.0"
+version = "0.1.0"
 description = "Local-first cycling activity analysis"
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -16,6 +16,7 @@ sweetspot = "sweetspot.ui.app:main"
 
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy"]
+build = ["pyinstaller"]
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -25,7 +26,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sweetspot = ["i18n/locales/*.json", "database/migrations/*.sql"]
+sweetspot = ["i18n/locales/*.json", "database/migrations/*.sql", "ui/assets/*.png"]
 
 [tool.ruff]
 line-length = 100

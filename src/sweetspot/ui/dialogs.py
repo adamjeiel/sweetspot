@@ -8,6 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from sweetspot.i18n.translator import tr
+from sweetspot.ui.photo import FILE_FILTER
 
 BACKUP_FILTER = "ZIP (*.zip)"
 
@@ -37,6 +38,13 @@ def ask_backup_to_save(parent: QWidget | None, now: datetime) -> Path | None:
     suggested = Path.home() / f"sweetspot-backup-{now:%Y-%m-%d_%H%M%S}.zip"
     name, _ = QFileDialog.getSaveFileName(
         parent, tr("settings.backup"), str(suggested), BACKUP_FILTER
+    )
+    return Path(name) if name else None
+
+
+def ask_photo(parent: QWidget | None) -> Path | None:
+    name, _ = QFileDialog.getOpenFileName(
+        parent, tr("settings.choose_photo"), str(Path.home()), FILE_FILTER
     )
     return Path(name) if name else None
 

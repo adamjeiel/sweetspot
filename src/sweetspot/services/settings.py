@@ -9,6 +9,7 @@ from sweetspot.core.errors import SettingsError
 from sweetspot.platform.files import atomic_write
 
 LANGUAGES = ("pt-BR", "en")
+MAX_HEART_RATE_RANGE = range(100, 231)
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class Settings:
     library_folder: str
     language: str = "pt-BR"
     athlete_name: str = ""
+    athlete_photo: str = ""  # small PNG as base64, empty without a photo
+    max_heart_rate_bpm: int = 0  # 0 means estimated from the rides
 
 
 def load_settings(data_folder: Path) -> Settings:
@@ -37,8 +40,18 @@ def load_settings(data_folder: Path) -> Settings:
         settings = Settings(**{**asdict(defaults), **json.loads(text)})
     except (ValueError, TypeError) as exc:
         raise SettingsError("settings.error_unreadable") from exc
-    if settings.language not in LANGUAGES or not all(
-        isinstance(value, str) for value in asdict(settings).values()
+    texts = (
+        settings.library_folder,
+        settings.language,
+        settings.athlete_name,
+        settings.athlete_photo,
+    )
+    heart = settings.max_heart_rate_bpm
+    if (
+        settings.language not in LANGUAGES
+        or not all(isinstance(value, str) for value in texts)
+        or type(heart) is not int
+        or (heart != 0 and heart not in MAX_HEART_RATE_RANGE)
     ):
         raise SettingsError("settings.error_unreadable")
     return settings

@@ -18,6 +18,9 @@ class Totals:
     elevation_gain_m: float | None
     count_by_modality: dict[Modality, int]
     distance_by_modality_m: dict[Modality, float]
+    climbing_time_s: float | None
+    avg_power_w: float | None
+    hr_seconds: dict[int, float]
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,22 @@ def _sum(values: Iterable[float | None]) -> float | None:
     return sum(known) if known else None
 
 
+def _average_power(activities: list[Activity]) -> float | None:
+    """Mean power of the rides that have it, longer rides weighing more."""
+    pairs = [(a.avg_power_w, a.moving_time_s) for a in activities]
+    known = [(power, time) for power, time in pairs if power is not None and time]
+    seconds = sum(time for _, time in known)
+    return sum(power * time for power, time in known) / seconds if seconds else None
+
+
+def _merge_heart_rates(activities: list[Activity]) -> dict[int, float]:
+    merged: dict[int, float] = {}
+    for activity in activities:
+        for bpm, seconds in (activity.hr_seconds or {}).items():
+            merged[bpm] = merged.get(bpm, 0.0) + seconds
+    return merged
+
+
 def total(activities: list[Activity]) -> Totals:
     """Add up a list of activities."""
     return Totals(
@@ -56,6 +75,9 @@ def total(activities: list[Activity]) -> Totals:
         distance_by_modality_m={
             m: sum(a.distance_m or 0.0 for a in activities if a.modality == m) for m in Modality
         },
+        climbing_time_s=_sum(a.climbing_time_s for a in activities),
+        avg_power_w=_average_power(activities),
+        hr_seconds=_merge_heart_rates(activities),
     )
 
 

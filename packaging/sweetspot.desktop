@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sweetspot
+Comment=Local-first cycling analysis
+Comment[pt_BR]=Análise de ciclismo no seu computador
+Exec=sweetspot
+Icon=sweetspot
+Categories=Sports;Utility;
+Terminal=false

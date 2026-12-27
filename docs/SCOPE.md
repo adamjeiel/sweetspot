@@ -3,20 +3,24 @@
 ## Entra
 
 - Desktop Windows e Linux (PySide6, Qt Widgets), em `pt-BR` e `en`.
-- Configuração inicial e um perfil de atleta.
+- Configuração inicial e um perfil de atleta (nome e foto opcionais).
 - Importação manual de `.GPX` e `.FIT`, individual e em lote, com cópia para a pasta gerenciada.
 - Ciclismo ao ar livre: estrada, gravel e XC.
 - Duplicidade confirmada (hash) e possível (semelhança).
 - Biblioteca com filtros por data e modalidade e pesquisa.
 - Editar título, notas e modalidade; excluir atividade.
 - Detalhes com métricas disponíveis, gráficos e traçado sem mapas online.
-- Dashboard: distância semanal, mensal e anual, tempo, elevação, quantidade e modalidades.
+- Dashboard com a semana e o mês; tela separada para o ano. Em cada período: distância, tempo em
+  movimento, subida total, tempo em subida, potência média, zona de FC principal, quantidade e
+  modalidades.
+- Cinco zonas de frequência cardíaca, com máxima estimada pelos pedais ou informada pelo atleta.
+- Recalcular, a partir do arquivo original, os valores novos de atividades já importadas.
 - Backups manuais e automáticos (banco, configurações e arquivos de atividade) com restauração validada.
 
 ## Não entra
 
 - Rolo/indoor, atividades virtuais e outros esportes (rejeitados quando identificáveis).
-- FTP, zonas, métricas avançadas e reprocessamento.
+- FTP, zonas de potência e métricas avançadas.
 - Edição de GPX ou FIT, heatmaps, calendário avançado, personalização profunda.
 - Integrações externas (incluindo Strava) e planejamento de treino.
 

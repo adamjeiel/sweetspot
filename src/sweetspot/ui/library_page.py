@@ -7,8 +7,10 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import QFile, Qt
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QMessageBox,
@@ -16,7 +18,6 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
-    QWidget,
 )
 
 from sweetspot.core.activity import Activity
@@ -30,6 +31,8 @@ from sweetspot.ui.dialogs import confirm
 from sweetspot.ui.edit_dialog import EditDialog
 from sweetspot.ui.filter_bar import FilterBar
 from sweetspot.ui.formatting import duration, full_date, kilometers, number
+from sweetspot.ui.periods import GridBackground
+from sweetspot.ui.theme import MODALITY_COLORS, MONO_FAMILIES
 from sweetspot.ui.widgets import label
 
 COLUMNS = ("date", "title", "modality", "distance", "time", "elevation")
@@ -39,7 +42,23 @@ def move_to_trash(path: Path) -> bool:
     return bool(QFile.moveToTrash(str(path)))
 
 
-class LibraryPage(QWidget):
+def dot(color: str) -> QIcon:
+    """The small coloured circle that tells the modalities apart."""
+    picture = QPixmap(20, 20)
+    picture.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(picture)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawEllipse(4, 4, 12, 12)
+    painter.end()
+    result = QIcon(picture)
+    # Without this, Qt tints the dot when the row is selected.
+    result.addPixmap(picture, QIcon.Mode.Selected)
+    return result
+
+
+class LibraryPage(GridBackground):
     """Newest rides first."""
 
     def __init__(
@@ -52,6 +71,7 @@ class LibraryPage(QWidget):
         on_open: Callable[[int], None],
     ) -> None:
         super().__init__()
+        self.setObjectName("page")
         self.connection = connection
         self.library = library
         self.language = language
@@ -64,6 +84,7 @@ class LibraryPage(QWidget):
         self.table = self._build_table()
         self.message = label(name="muted")
         self.open_button = QPushButton(tr("library.open"))
+        self.open_button.setObjectName("primary")
         self.open_button.clicked.connect(self.open_selected)
         self.edit_button = QPushButton(tr("library.edit"))
         self.edit_button.clicked.connect(self.edit_selected)
@@ -75,7 +96,17 @@ class LibraryPage(QWidget):
     def _build_table(self) -> QTableWidget:
         table = QTableWidget(0, len(COLUMNS))
         table.setHorizontalHeaderLabels([tr(f"library.column_{name}") for name in COLUMNS])
+        for column in range(len(COLUMNS)):
+            side = Qt.AlignmentFlag.AlignLeft
+            if column >= COLUMNS.index("distance"):
+                side = Qt.AlignmentFlag.AlignRight
+            item = table.horizontalHeaderItem(column)
+            if item is not None:
+                item.setTextAlignment(side | Qt.AlignmentFlag.AlignVCenter)
         table.verticalHeader().setVisible(False)
+        table.verticalHeader().setDefaultSectionSize(36)
+        table.setShowGrid(False)
+        table.setAlternatingRowColors(True)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
@@ -94,7 +125,12 @@ class LibraryPage(QWidget):
         buttons.addWidget(self.delete_button)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(12)
+        layout.addWidget(label(tr("library.kicker"), "kicker"))
         layout.addWidget(label(tr("nav.library"), "title"))
+        rule = QFrame()
+        rule.setObjectName("rule")
+        layout.addWidget(rule)
         layout.addWidget(self.bar)
         layout.addWidget(self.table)
         layout.addLayout(buttons)
@@ -116,11 +152,16 @@ class LibraryPage(QWidget):
         self.activities = search_activities(self.connection, filters)
         self.table.clearSelection()
         self.table.setRowCount(len(self.activities))
+        mono = QFont()
+        mono.setFamilies(MONO_FAMILIES)
         for row, activity in enumerate(self.activities):
             for column, text in enumerate(self._cells(activity)):
                 cell = QTableWidgetItem(text)
                 cell.setToolTip(activity.notes if COLUMNS[column] == "title" else text)
+                if COLUMNS[column] == "modality":
+                    cell.setIcon(dot(MODALITY_COLORS[activity.modality]))
                 if column >= COLUMNS.index("distance"):
+                    cell.setFont(mono)
                     cell.setTextAlignment(
                         Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
                     )

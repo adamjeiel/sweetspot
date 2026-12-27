@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QPushButton,
@@ -23,7 +24,9 @@ from PySide6.QtWidgets import (
 from sweetspot.core.activity import Modality
 from sweetspot.i18n.translator import tr
 from sweetspot.services.import_batch import BatchItem, Choice, prepare_batch, save_batch
+from sweetspot.ui.drop_zone import DropZone
 from sweetspot.ui.formatting import MISSING, full_date, kilometers
+from sweetspot.ui.periods import GridBackground
 from sweetspot.ui.widgets import label
 
 COLUMNS = ("file", "date", "distance", "modality", "status")
@@ -49,7 +52,7 @@ def modality_box() -> QComboBox:
     return box
 
 
-class ImportPage(QWidget):
+class ImportPage(GridBackground):
     """A review table between choosing and saving."""
 
     def __init__(
@@ -60,6 +63,7 @@ class ImportPage(QWidget):
         on_imported: Callable[[], None],
     ) -> None:
         super().__init__()
+        self.setObjectName("page")
         self.connection = connection
         self.library = library
         self.language = language
@@ -70,9 +74,12 @@ class ImportPage(QWidget):
         self.for_all = modality_box()
         self.for_all.currentIndexChanged.connect(self._apply_to_all)
         self.save_button = QPushButton(tr("import.save"))
+        self.save_button.setObjectName("primary")
         self.save_button.clicked.connect(self.save)
         self.table = self._build_table()
-        self.message = label(tr("import.help"), "muted")
+        self.message = label(name="good")
+        self.zone = DropZone(self.choose)
+        self.zone.dropped.connect(self.load)
         self._build_layout()
         self._update_button()
 
@@ -80,6 +87,9 @@ class ImportPage(QWidget):
         table = QTableWidget(0, len(COLUMNS))
         table.setHorizontalHeaderLabels([tr(f"import.column_{name}") for name in COLUMNS])
         table.verticalHeader().setVisible(False)
+        table.verticalHeader().setDefaultSectionSize(40)
+        table.setShowGrid(False)
+        table.setAlternatingRowColors(True)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         header = table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
@@ -88,20 +98,31 @@ class ImportPage(QWidget):
         return table
 
     def _build_layout(self) -> None:
-        top = QHBoxLayout()
-        top.addWidget(self.choose)
-        top.addStretch()
+        # Shown only after files are chosen, so the first view stays clean.
+        self.review = QWidget()
         for_all = label(tr("import.for_all"))
         for_all.setWordWrap(False)
+        top = QHBoxLayout()
+        top.addWidget(self.message, 1)
         top.addWidget(for_all)
         top.addWidget(self.for_all)
+        review = QVBoxLayout(self.review)
+        review.setContentsMargins(0, 0, 0, 0)
+        review.addLayout(top)
+        review.addWidget(self.table)
+        review.addWidget(self.save_button, alignment=Qt.AlignmentFlag.AlignRight)
+        self.review.hide()
+        rule = QFrame()
+        rule.setObjectName("rule")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(12)
+        layout.addWidget(label(tr("import.kicker"), "kicker"))
         layout.addWidget(label(tr("nav.import"), "title"))
-        layout.addLayout(top)
-        layout.addWidget(self.message)
-        layout.addWidget(self.table)
-        layout.addWidget(self.save_button, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(rule)
+        layout.addWidget(self.zone)
+        layout.addWidget(self.review, 1)
+        layout.addStretch()
 
     def _choose_files(self) -> None:
         names, _ = QFileDialog.getOpenFileNames(
@@ -123,6 +144,7 @@ class ImportPage(QWidget):
             self.table.insertRow(row)
             self._fill_row(row, item)
         self.message.setText(tr("import.review"))
+        self.review.setVisible(bool(self.items))
         self._update_button()
 
     def _fill_row(self, row: int, item: BatchItem) -> None:

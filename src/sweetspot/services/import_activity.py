@@ -19,7 +19,7 @@ from sweetspot.database.activities import add_activity, has_file_hash, list_acti
 from sweetspot.importers.gpx import GpxTrack, parse_gpx
 from sweetspot.platform.files import atomic_write, local_utc_offset_s
 
-PROCESSING_VERSION = 1
+PROCESSING_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -93,6 +93,8 @@ def _build_activity(preview: Preview, modality: Modality) -> Activity:
         avg_power_w=_average(preview, "power_w"),
         avg_cadence_rpm=_average(preview, "cadence_rpm"),
         processing_version=PROCESSING_VERSION,
+        climbing_time_s=metrics.climbing_time_s,
+        hr_seconds=metrics.hr_seconds,
     )
 
 

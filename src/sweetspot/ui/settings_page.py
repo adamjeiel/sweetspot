@@ -14,21 +14,32 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from sweetspot.core.errors import SweetspotError
+from sweetspot.core.zones import ZONE_COUNT
 from sweetspot.i18n.translator import tr
 from sweetspot.services.backup import create_backup, restore_backup
 from sweetspot.services.library_folder import change_library_folder
 from sweetspot.services.recovery import find_orphans, set_aside_orphans
-from sweetspot.services.settings import LANGUAGES, Settings, load_settings, save_settings
+from sweetspot.services.settings import (
+    LANGUAGES,
+    MAX_HEART_RATE_RANGE,
+    Settings,
+    load_settings,
+    save_settings,
+)
 from sweetspot.services.startup import Session
 from sweetspot.ui import dialogs
+from sweetspot.ui.periods import zone_range
+from sweetspot.ui.photo import avatar, encode_photo
 from sweetspot.ui.setup_dialog import LANGUAGE_NAMES
 from sweetspot.ui.widgets import label
 
@@ -56,6 +67,7 @@ class SettingsPage(QScrollArea):
         self.settings = session.settings
         self.data_folder = data_folder
         self.on_changed = on_changed
+        self.estimate: int | None = None
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         page = QWidget()
@@ -66,7 +78,8 @@ class SettingsPage(QScrollArea):
         layout.addWidget(label(tr("nav.settings"), "title"))
         self.message = label()
         layout.addWidget(self.message)
-        for section in (self._profile(), self._folder(), self._backups(), self._orphans()):
+        sections = (self._profile(), self._heart_rate(), self._folder())
+        for section in (*sections, self._backups(), self._orphans()):
             layout.addWidget(section)
         layout.addStretch()
         self.setWidget(page)
@@ -104,7 +117,92 @@ class SettingsPage(QScrollArea):
             self.language.addItem(LANGUAGE_NAMES[code], code)
         self.language.setCurrentIndex(LANGUAGES.index(self.settings.language))
         save = self._button("common.save", self.save_profile)
-        return self._section("settings.profile", self.name, self._row(self.language, save))
+        return self._section(
+            "settings.profile", self._photo_row(), self.name, self._row(self.language, save)
+        )
+
+    def _photo_row(self) -> QWidget:
+        self.photo = QLabel()
+        choose = self._button("settings.choose_photo", self.choose_photo)
+        self.remove_photo_button = self._button("settings.remove_photo", self.remove_photo)
+        self._show_photo()
+        return self._row(self.photo, choose, self.remove_photo_button)
+
+    def _show_photo(self) -> None:
+        photo = self.settings.athlete_photo
+        self.photo.setPixmap(avatar(photo, 72, self.devicePixelRatioF()))
+        self.remove_photo_button.setVisible(bool(photo))
+
+    def choose_photo(self) -> None:
+        path = dialogs.ask_photo(self)
+        if path is None:
+            return
+        photo = encode_photo(path)
+        if photo is None:
+            self.message.setText(tr("settings.error_photo"))
+            return
+        self._save_photo(photo)
+
+    def remove_photo(self) -> None:
+        self._save_photo("")
+
+    def _save_photo(self, photo: str) -> None:
+        settings = replace(self.settings, athlete_photo=photo)
+        try:
+            save_settings(self.data_folder, settings)
+        except OSError:
+            self.message.setText(tr("settings.error_save"))
+            return
+        # Not _use: it would discard a name the user is still typing.
+        self.settings = settings
+        self._show_photo()
+        self.on_changed(settings)
+        self.message.setText(tr("settings.saved"))
+
+    def _heart_rate(self) -> QFrame:
+        self.max_hr = QSpinBox()
+        self.max_hr.setAccessibleName(tr("settings.max_hr"))
+        self.max_hr.setSuffix(" bpm")
+        # The value below the valid range stands for "estimate it for me".
+        self.max_hr.setRange(MAX_HEART_RATE_RANGE.start - 1, MAX_HEART_RATE_RANGE.stop - 1)
+        self.max_hr.setSpecialValueText(tr("settings.automatic"))
+        self._show_saved_heart_rate()
+        save = self._button("common.save", self.save_heart_rate)
+        self.zone_list = label(name="figure")
+        return self._section(
+            "settings.max_hr",
+            label(tr("settings.max_hr_help"), "muted"),
+            self._row(self.max_hr, save),
+            self.zone_list,
+        )
+
+    def _show_saved_heart_rate(self) -> None:
+        saved = self.settings.max_heart_rate_bpm
+        self.max_hr.setValue(saved or self.max_hr.minimum())
+
+    def show_heart_rate(self, estimate: int | None) -> None:
+        """List the zones of the maximum in use: the typed one or the estimate."""
+        self.estimate = estimate
+        maximum = self.settings.max_heart_rate_bpm or estimate
+        if maximum is None:
+            self.zone_list.setText(tr("stats.no_heart_rate"))
+            return
+        source = "settings.hr_manual" if self.settings.max_heart_rate_bpm else "settings.hr_auto"
+        lines = [tr(source, value=maximum)]
+        lines += [f"Z{n}: {zone_range(n, maximum)}" for n in range(1, ZONE_COUNT + 1)]
+        self.zone_list.setText("\n".join(lines))
+
+    def save_heart_rate(self) -> None:
+        value = self.max_hr.value()
+        chosen = 0 if value == self.max_hr.minimum() else value
+        settings = replace(self.settings, max_heart_rate_bpm=chosen)
+        try:
+            save_settings(self.data_folder, settings)
+        except OSError:
+            self.message.setText(tr("settings.error_save"))
+            return
+        self._use(settings)
+        self.message.setText(tr("settings.saved"))
 
     def _folder(self) -> QFrame:
         self.folder = label(self.settings.library_folder, "muted")
@@ -134,6 +232,8 @@ class SettingsPage(QScrollArea):
         self.name.setText(settings.athlete_name)
         self.language.setCurrentIndex(LANGUAGES.index(settings.language))
         self.folder.setText(settings.library_folder)
+        self._show_saved_heart_rate()
+        self._show_photo()
         self.on_changed(settings)
 
     def save_profile(self) -> None:

@@ -1,4 +1,4 @@
-# CONTRATOS DO PROJETO (fonte da verdade): v0.2, rascunho
+# CONTRATOS DO PROJETO (fonte da verdade): v0.3, rascunho
 
 Nomes, tipos, unidades e assinaturas que todos os arquivos respeitam. Para mudar: descreva o motivo, obtenha aprovação, atualize este arquivo, depois o código e os testes.
 
@@ -72,7 +72,18 @@ Formatos: `.gpx` e `.fit`. Só ciclismo ao ar livre. Em lote, cada arquivo é in
 
 - Dado ausente fica `None`.
 - O dashboard mostra o tempo em movimento. A semana vai de **domingo a sábado**, pela data local.
-- `processing_version` é gravado em cada atividade. Mudar uma regra acima muda a versão.
+- `processing_version` é gravado em cada atividade (atual: 2). Mudar uma regra acima muda a versão.
+
+### Frequência cardíaca e subida
+
+- `climbing_time_s`: tempo em movimento em trechos de 50 m ou mais com inclinação de 3% ou mais
+  **(a calibrar)**. Sem altitude, `None`.
+- `hr_seconds`: tempo em movimento em cada batimento. Intervalos com mais de 30 s não contam. Sem FC,
+  `None`. Guardar por batimento permite mudar a FC máxima sem recalcular.
+- Zonas, em % da FC máxima: Z1 até 60, Z2 até 70, Z3 até 80, Z4 até 90, Z5 acima.
+- FC máxima: a informada nas configurações (100 a 230) ou, se `0`, a maior sustentada por 5 s somando
+  todos os pedais.
+- Potência média de um período: média das atividades que têm o dado, ponderada pelo tempo em movimento.
 
 ## 6. Modelos (`core/`)
 
@@ -104,6 +115,8 @@ class Activity:
     avg_power_w: float | None
     avg_cadence_rpm: float | None
     processing_version: int
+    climbing_time_s: float | None = None
+    hr_seconds: dict[int, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +153,23 @@ fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
 - Automático: um por dia de uso, ao abrir o app, mantendo os 7 últimos. Manuais nunca são apagados pelo app.
 - Restaurar valida tudo antes, cria um backup de segurança e mantém a pasta de atividades atual.
 - Restaurar não apaga arquivos que não estejam no backup.
+
+### Foto do atleta
+
+- `athlete_photo` em `settings.json`: PNG de 256 x 256 em base64, ou texto vazio. Entra nos backups
+  junto com as configurações.
+- O arquivo escolhido não é alterado. Só os pixels são guardados, sem metadados como a posição GPS.
+
+### Configurações danificadas
+
+- O app oferece recuperar `settings.json` do backup mais recente ou começar com o padrão. O arquivo
+  danificado é renomeado para `settings-damaged-<data>.json`, nunca apagado.
+
+### Atualização e recálculo
+
+- Antes de migrar um banco existente, o app copia para `library-before-vN.db`.
+- Ao abrir e depois de restaurar, atividades com versão antiga têm só os valores novos calculados a
+  partir do arquivo. Arquivo ausente fica para a próxima abertura.
 
 ### Pesquisa
 
@@ -184,6 +214,10 @@ Logs em `logs/sweetspot.log` (rotativo). Falha no backup automático avisa, mas 
 | `services/startup.py` | `start(data_folder, now) -> Session` |
 | `services/library_folder.py` | `change_library_folder(connection, data_folder, new_folder) -> Settings` |
 | `services/dashboard.py` | `count_activities(connection) -> int` |
+| `services/dashboard.py` | `estimated_max_heart_rate(connection) -> int \| None` |
+| `services/dashboard.py` | `latest_activity(connection) -> Activity \| None` |
+| `services/reprocess.py` | `reprocess_library(connection, library) -> int` |
+| `core/zones.py` | `zone_seconds(hr_seconds, max_bpm)`, `main_zone`, `zone_floors`, `estimate_max_hr` |
 | `services/backup.py` | `last_backup(data_folder) -> datetime \| None` |
 | `services/first_use.py` | `complete_setup(connection, data_folder, athlete_name, language, library_folder)` |
 | `services/activity_details.py` | `load_activity(connection, activity_id) -> Activity` |

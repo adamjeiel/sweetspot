@@ -5,7 +5,7 @@ import sqlite3
 
 from sweetspot.core.activity import Activity, Modality
 from sweetspot.core.errors import InvalidActivityError
-from sweetspot.database.activities import get_activity, update_details
+from sweetspot.database.activities import get_activity, set_favorite, update_details
 
 
 def edit_activity(
@@ -21,3 +21,7 @@ def edit_activity(
         raise InvalidActivityError("activity.error_empty_title")
     update_details(connection, activity_id, title, notes.strip(), modality)
     return get_activity(connection, activity_id)
+
+
+def mark_favorite(connection: sqlite3.Connection, activity_id: int, favorite: bool) -> None:
+    set_favorite(connection, activity_id, favorite)

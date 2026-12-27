@@ -39,6 +39,8 @@ CREATE INDEX idx_activity_start ON activity (start_time_utc);
 ```sql
 ALTER TABLE activity ADD COLUMN climbing_time_s REAL;
 ALTER TABLE activity ADD COLUMN hr_seconds TEXT;  -- JSON: {"150": 42.0}
+-- 0003
+ALTER TABLE activity ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
 ```
 
 Antes de aplicar, o app guarda o banco antigo em `library-before-v2.db`.

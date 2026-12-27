@@ -165,6 +165,36 @@ fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
 - O app oferece recuperar `settings.json` do backup mais recente ou começar com o padrão. O arquivo
   danificado é renomeado para `settings-damaged-<data>.json`, nunca apagado.
 
+### Mapa
+
+- `show_map` (padrão `false`) e `tile_url` (modelo `https://.../{z}/{x}/{y}.pbf`) em `settings.json`.
+  As chaves antigas `online_map` e `map_url` são ignoradas: o consentimento não passa de um servidor
+  para outro.
+- Dados vetoriais do OpenFreeMap (camadas OpenMapTiles), desenhados pelo app.
+- Só pede o pedal visível na tela, no máximo 24 quadros por desenho, até o zoom 14.
+- `User-Agent` próprio, cache conforme `Cache-Control`/`Expires` (7 dias se não houver), revalidação
+  com `ETag` e crédito "OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors".
+- O cache fica em `tiles/` na pasta de dados, fora dos backups, e pode ser apagado nas configurações.
+
+### Mapa de calor
+
+- Offline. Conta em quantos pedais cada trecho de ~60 m aparece (uma vez por pedal).
+- Mostra a região com mais pedais (raio de ~50 km) e informa quantos ficaram de fora.
+- Guarda uma cópia reduzida de cada rota em `routes/` na pasta de dados, fora dos backups, apagada
+  quando a atividade é excluída.
+
+### Consistência diária
+
+- 14 semanas de domingo a sábado, até hoje, pela data local do início de cada pedal.
+- Cor pelo tempo em movimento do dia: até 1 h, até 2 h, até 3 h e 3 h ou mais.
+
+### Favoritos e comparação
+
+- `favorite` (migração 0003) marca um pedal. O banco é copiado antes de migrar. O arquivo original
+  não muda.
+- A variação percentual compara o período atual com o anterior até o mesmo número de dias. Sem valor
+  anterior, não aparece.
+
 ### Atualização e recálculo
 
 - Antes de migrar um banco existente, o app copia para `library-before-vN.db`.

@@ -8,6 +8,17 @@ Desktop application (Windows and Linux) for organizing and analyzing cycling act
 
 Scope is in `docs/SCOPE.md`. On 2026-12-26 the author included heart rate zones and recalculation of already imported activities in the MVP. Power zones, FTP, and training planning remain out of scope.
 
+On 2026-12-27 the author approved an optional online map under the route. It is the only network use
+in the app. The same day, the picture map was replaced by vector data from OpenFreeMap, drawn by
+the app in its own colors.
+
+Also on 2026-12-27, with the MVP done and the app in the polishing phase, the author brought the
+route heat map into scope. It works offline and never requests map tiles. The daily consistency grid was added the same day.
+
+Also on 2026-12-27 the author adopted a new interface mockup: favorite rides, a dashboard with a
+week, month or year switch (which replaces the separate year screen), trend lines, comparison with
+the previous period and volume bars. A global search was left out for now.
+
 ## When a request conflicts with this guide
 
 Before acting, confirm two things with the user:
@@ -69,7 +80,10 @@ Direction is decided together. The agent implements and explains everything writ
 ## Forbidden without approval
 
 - Adding dependencies.
-- Using an ORM, Qt WebEngine, online maps, or telemetry.
+- Using an ORM, Qt WebEngine, or telemetry.
+- Any network use other than the optional map described in `docs/SCOPE.md`. The map stays off by
+  default, only loads what is on screen (no prefetching or area downloads), honours the provider's
+  cache and attribution rules, and tests never reach the real server.
 - Implementing or leaving stubs for anything outside `docs/SCOPE.md`.
 - Changing `docs/CONTRACTS.md` silently.
 

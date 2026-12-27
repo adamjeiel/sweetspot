@@ -6,17 +6,17 @@ from PySide6.QtWidgets import QApplication
 
 TEAL_DARK = "#0b4f4a"
 TEAL = "#0f766e"
-ORANGE = "#f59e0b"
+ORANGE = "#d97706"
 # Darker than the bar so small text stays readable on white.
 ORANGE_TEXT = "#b45309"
 TEXT = "#16302e"
-BACKGROUND = "#f7faf9"
+BACKGROUND = "#fbfbf9"
 # From easy to hard.
 ZONE_COLORS = ("#9fd3cd", "#5bbab1", "#1a9c99", TEAL, ORANGE)
 MODALITY_COLORS = {"road": TEAL, "gravel": "#1a9c99", "xc": ORANGE}
 
-LINE = "#d5e4e2"
-MUTED = "#5c7a77"
+LINE = "#e1e6e4"
+MUTED = "#66777a"
 MONO_FAMILIES = ["JetBrains Mono", "Cascadia Mono", "Consolas", "DejaVu Sans Mono"]
 MONO = ", ".join(f'"{family}"' for family in MONO_FAMILIES) + ", monospace"
 
@@ -24,17 +24,32 @@ STYLE = f"""
 QMainWindow, QDialog, QScrollArea, #page {{ background: {BACKGROUND}; }}
 QWidget {{ color: {TEXT}; font-size: 14px; }}
 #navigation {{ background: white; border-bottom: 1px solid {LINE}; }}
-#brand {{ color: {TEAL_DARK}; font-size: 18px; font-weight: bold; }}
 #tagline {{ color: {MUTED}; font-size: 11px; font-family: {MONO}; }}
-#navigation QPushButton {{
-    border: none; border-bottom: 3px solid transparent; border-radius: 0;
-    padding: 12px 8px; background: transparent;
+#segmented {{ background: #f1f3f2; border: 1px solid {LINE}; border-radius: 9px; }}
+#segmented QPushButton {{
+    border: 1px solid transparent; border-radius: 7px; background: transparent;
+    padding: 6px 14px; color: #4b5b5e;
 }}
-#navigation QPushButton:checked {{ color: {TEAL}; border-bottom: 3px solid {TEAL}; }}
-#navigation QPushButton:hover {{ background: #eef6f5; }}
-#navigation QPushButton:focus {{ background: #e6f2f0; }}
-#navigation QPushButton#avatar {{ border: none; padding: 2px; margin-bottom: 4px; }}
-#sidebar {{ background: #ffffff; border-right: 1px solid {LINE}; }}
+#segmented QPushButton:hover {{ background: #e8ecea; }}
+#segmented QPushButton:focus {{ border-color: {TEAL}; }}
+#segmented QPushButton:checked {{
+    background: white; border-color: {LINE}; color: {TEXT}; font-weight: bold;
+}}
+#navigation QPushButton#avatar {{ border: none; padding: 2px; background: transparent; }}
+#sidebar {{ background: #f6f7f5; border-right: 1px solid {LINE}; }}
+#sidebarBody {{ background: #f6f7f5; }}
+#favorite {{ background: transparent; border: none; text-align: left; padding: 6px 4px; }}
+#favorite:hover, #favorite:focus {{ background: #e9eeec; }}
+#chip {{
+    background: #eef6f5; border: 1px solid #cfe3e0; border-radius: 4px;
+    padding: 2px 7px; font-family: {MONO}; font-size: 11px; color: {TEAL};
+}}
+#chipGold {{
+    background: #fdf4e7; border: 1px solid #f2d6a8; border-radius: 4px;
+    padding: 3px 8px; font-family: {MONO}; font-size: 11px; color: {ORANGE_TEXT};
+}}
+#metricTitle {{ color: {MUTED}; font-size: 11px; font-family: {MONO}; }}
+#heading {{ color: {TEXT}; font-size: 26px; font-weight: bold; }}
 #badge, #pill {{
     background: #eef6f5; border: 1px solid {LINE}; border-radius: 4px;
     padding: 2px 8px; font-family: {MONO}; font-size: 12px; color: {MUTED};
@@ -44,8 +59,8 @@ QWidget {{ color: {TEXT}; font-size: 14px; }}
 #kicker {{ color: {TEAL}; font-size: 11px; font-family: {MONO}; letter-spacing: 1px; }}
 #title {{ color: {TEAL_DARK}; font-size: 24px; font-weight: bold; }}
 #section {{ color: {TEAL_DARK}; font-size: 17px; font-weight: bold; }}
-#rule {{ background: {TEAL_DARK}; max-height: 2px; min-height: 2px; }}
-#card {{ background: white; border: 1px solid {LINE}; border-radius: 6px; }}
+#rule {{ background: {LINE}; max-height: 1px; min-height: 1px; }}
+#card {{ background: white; border: 1px solid {LINE}; border-radius: 10px; }}
 #cardTitle {{ color: {TEAL_DARK}; font-size: 12px; font-weight: bold; }}
 #cardValue {{ color: {TEAL_DARK}; font-size: 28px; font-weight: bold; font-family: {MONO}; }}
 #unit {{ color: {MUTED}; font-size: 13px; font-family: {MONO}; }}
@@ -80,7 +95,7 @@ QHeaderView::section {{
     padding: 7px; font-weight: bold;
 }}
 QProgressBar {{ border: 1px solid {LINE}; border-radius: 4px; background: #eef6f5; }}
-QStatusBar {{ background: #eef6f5; color: {MUTED}; border-top: 1px solid {LINE}; }}
+QStatusBar {{ background: #f6f7f5; color: {MUTED}; border-top: 1px solid {LINE}; }}
 QStatusBar QLabel {{ font-family: {MONO}; font-size: 12px; padding: 2px 6px; }}
 """
 

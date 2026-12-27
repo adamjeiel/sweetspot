@@ -22,6 +22,6 @@ A ordem é sugerida e pode mudar.
 | Fase | Entregas |
 |---|---|
 | 1.1 | Filtros e pesquisa melhores, dashboard personalizável, calendário |
-| 1.2 | Heatmap, painel lateral, temas, cores e fontes |
+| 1.2 | Heatmap (feito), painel lateral, temas, cores e fontes |
 | 2.0 | FTP, zonas de potência, curvas de potência, TSS, CTL/ATL/TSB, comparação |
 | 3.0 | Planejamento de treino, integrações autorizadas, eventual edição de arquivos |

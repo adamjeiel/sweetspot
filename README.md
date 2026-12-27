@@ -13,7 +13,8 @@ Download from the [releases](https://github.com/adamjeiel/sweetspot/releases) pa
 
 ## Principles
 
-- Your data stays on your computer.
+- Your data stays on your computer. The optional map is off by default; when on, the map server
+  learns the area of the rides you open.
 - No mandatory account and no telemetry.
 - Manual `.GPX` file import works offline. `.FIT` is planned.
 

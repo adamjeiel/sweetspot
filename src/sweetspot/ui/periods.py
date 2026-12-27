@@ -19,46 +19,34 @@ from sweetspot.ui.formatting import duration, kilometers, number
 from sweetspot.ui.theme import BACKGROUND, MODALITY_COLORS, ORANGE_TEXT
 from sweetspot.ui.widgets import Card, ShareBar, label
 
-GRID_STEP = 24
-STATS = ("distance", "time", "elevation", "climbing", "power", "zone")
+STATS = ("climbing", "power", "zone")  # distance, time and climb have cards of their own
 
 
 class GridBackground(QWidget):
-    """The faint squared paper behind the cards."""
+    """The plain background behind the cards."""
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (Qt name)
         painter = QPainter(self)
         painter.fillRect(event.rect(), QColor(BACKGROUND))
-        painter.setPen(QColor("#edf4f3"))
-        for x in range(0, self.width(), GRID_STEP):
-            painter.drawLine(x, 0, x, self.height())
-        for y in range(0, self.height(), GRID_STEP):
-            painter.drawLine(0, y, self.width(), y)
 
 
 class Page(QScrollArea):
-    """A scrolling page with a heading, ready to receive content in `body`."""
+    """A scrolling page, ready to receive content in `body`."""
 
-    def __init__(self, kicker: str, title: str) -> None:
+    def __init__(self) -> None:
         super().__init__()
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         page = GridBackground()
         page.setObjectName("page")
         self.body = QVBoxLayout(page)
-        self.body.setContentsMargins(24, 24, 24, 24)
-        self.body.setSpacing(16)
-        self.heading = label(title, "title")
-        self.body.addWidget(label(kicker, "kicker"))
-        self.body.addWidget(self.heading)
-        rule = QFrame()
-        rule.setObjectName("rule")
-        self.body.addWidget(rule)
+        self.body.setContentsMargins(28, 22, 28, 22)
+        self.body.setSpacing(14)
         self.setWidget(page)
 
 
 class PeriodStats(QWidget):
-    """The six numbers of one period, in as many columns as asked."""
+    """The other numbers of one period, in as many columns as asked."""
 
     def __init__(self, language: str, columns: int) -> None:
         super().__init__()
@@ -72,13 +60,7 @@ class PeriodStats(QWidget):
 
     def show_totals(self, totals: Totals, max_hr: int | None) -> None:
         language = self.language
-        # An empty period is a real zero; None with rides means no GPS data.
-        empty = totals.count == 0
-        distance = 0.0 if empty else totals.distance_m
-        self.cards["distance"].show_value(kilometers(distance, language), "km")
-        self.cards["time"].show_value(duration(0 if empty else totals.moving_time_s))
-        climbed = 0.0 if empty else totals.elevation_gain_m
-        self.cards["elevation"].show_value(number(climbed, language), "m")
+        empty = totals.count == 0  # an empty period is a real zero
         self.cards["climbing"].show_value(duration(0 if empty else totals.climbing_time_s))
         power = totals.avg_power_w
         note = "" if power is not None else tr("stats.no_power")

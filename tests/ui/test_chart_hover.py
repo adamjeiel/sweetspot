@@ -3,6 +3,7 @@
 
 from PySide6.QtWidgets import QApplication
 
+from sweetspot.core.mercator import project
 from sweetspot.core.sample import Sample
 from sweetspot.ui.charts import line_chart, track_chart
 from sweetspot.ui.hover import RouteHover
@@ -26,7 +27,8 @@ def test_marks_and_clears(application: QApplication) -> None:
     hover.add_track(track)
     hover.show(2)
     assert chart.figure.axes[0].get_title(loc="right") == "km 2,0 · 102 m"
-    assert hover.marker is not None and list(hover.marker.get_xdata()) == [0.002]
+    assert hover.marker is not None
+    assert list(hover.marker.get_xdata()) == [project(0.002, 0.0)[0]]
     hover.show(None)
     assert chart.figure.axes[0].get_title(loc="right") == ""
     assert list(hover.marker.get_xdata()) == []

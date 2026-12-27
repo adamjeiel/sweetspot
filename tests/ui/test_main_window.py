@@ -22,27 +22,31 @@ RIDE = Activity(
 
 def test_empty_library(application: QApplication, tmp_path: Path) -> None:
     window = MainWindow(start(tmp_path, datetime(2026, 12, 26)), tmp_path, TODAY)
-    assert window.year_page.stats.cards["distance"].value.text() == "0,0"
-    assert window.year_page.stats.cards["zone"].value.text() == "—"
+    assert window.dashboard.metrics["distance"].value.text() == "0,0 km"
+    assert window.dashboard.stats.cards["zone"].value.text() == "—"
     assert not window.dashboard.empty.isHidden()
 
 
-def test_shows_totals_and_changes_page(application: QApplication, tmp_path: Path) -> None:
+def test_shows_totals_and_changes_period(application: QApplication, tmp_path: Path) -> None:
     session = start(tmp_path, datetime(2026, 12, 26))
     ride = replace(RIDE, climbing_time_s=600.0, hr_seconds={150: 100.0, 190: 20.0})
     add_activity(session.connection, ride)
     window = MainWindow(session, tmp_path, TODAY)
-    cards = window.dashboard.periods["week"].cards
-    assert cards["distance"].value.text() == "30,5"
-    assert cards["time"].value.text() == "1h 30m"
-    assert cards["elevation"].value.text() == "800"
-    assert cards["climbing"].value.text() == "0h 10m"
-    assert cards["power"].value.text() == "—"
-    assert cards["zone"].value.text() == "Z3"
-    assert window.header.badge.text() == "1"
-    assert window.dashboard.modalities.bars[Modality.XC].bar.value() == 1000
+    page = window.dashboard
+    page.periods.button(0).click()
+    assert page.metrics["distance"].value.text() == "30,5 km"
+    assert page.metrics["time"].value.text() == "1h 30m"
+    assert page.metrics["elevation"].value.text() == "800 m"
+    assert page.metrics["activities"].value.text() == "1"
+    assert page.stats.cards["climbing"].value.text() == "0h 10m"
+    assert page.stats.cards["power"].value.text() == "—"
+    assert page.stats.cards["zone"].value.text() == "Z3"
+    assert page.modalities.bars[Modality.XC].bar.value() == 1000
+    assert len(page.volume.bars) == 7
+    page.periods.button(2).click()
+    assert len(page.volume.bars) == 12
     window.buttons.button(1).click()
-    assert window.stack.currentWidget() is window.year_page
+    assert window.stack.currentWidget() is window.library_page
 
 
 def test_typed_maximum_heart_rate_changes_the_zone(
@@ -51,7 +55,7 @@ def test_typed_maximum_heart_rate_changes_the_zone(
     session = start(tmp_path, datetime(2026, 12, 26))
     add_activity(session.connection, replace(RIDE, hr_seconds={150: 100.0}))
     window = MainWindow(session, tmp_path, TODAY)
-    zone = window.year_page.stats.cards["zone"].value
+    zone = window.dashboard.stats.cards["zone"].value
     assert zone.text() == "Z5"  # estimated maximum is 150
     window.settings_page.max_hr.setValue(200)
     window.settings_page.save_heart_rate()

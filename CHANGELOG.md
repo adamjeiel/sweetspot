@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New interface: tabs on top, favorite rides, and one dashboard for week, month or year with
+  trends, comparison and volume bars. The Year screen was merged into it.
+- Optional simplified map under the route, in the app colors, off by default (OpenFreeMap).
+- Heat map of your routes in the sidebar, offline.
+- Daily consistency grid for the last 14 weeks. The athlete card left the sidebar.
+
 ## 0.1.0 (2026-12-27)
 
 First pre-release. Imports GPX only.

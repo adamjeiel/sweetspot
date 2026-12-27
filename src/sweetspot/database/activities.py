@@ -42,6 +42,7 @@ def _from_row(row: sqlite3.Row) -> Activity:
     if values["hr_seconds"] is not None:
         stored = json.loads(values["hr_seconds"])
         values["hr_seconds"] = {int(bpm): seconds for bpm, seconds in stored.items()}
+    values["favorite"] = bool(values["favorite"])
     return Activity(**values)
 
 
@@ -91,6 +92,14 @@ def update_processed(
     values = (climbing_time_s, _to_json(hr_seconds), processing_version, activity_id)
     with connection:
         connection.execute(query, values)
+
+
+def set_favorite(connection: sqlite3.Connection, activity_id: int, favorite: bool) -> None:
+    query = "UPDATE activity SET favorite = ? WHERE id = ?"
+    with connection:
+        cursor = connection.execute(query, (favorite, activity_id))
+    if cursor.rowcount == 0:
+        raise ActivityNotFoundError("activity.error_not_found")
 
 
 def delete_row(connection: sqlite3.Connection, activity_id: int) -> None:

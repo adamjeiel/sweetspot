@@ -1,26 +1,58 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The bar on top: navigation and the athlete photo."""
+"""The bar on top: app mark, navigation, online state and the athlete photo."""
 
 import html
+from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton
 
 from sweetspot.i18n.translator import tr
 from sweetspot.ui import theme
-from sweetspot.ui.icons import icon
 from sweetspot.ui.photo import avatar
 from sweetspot.ui.widgets import label
 
-PAGES = ("dashboard", "year", "library", "details", "import", "settings")
-PHOTO_SIZE = 36
+PAGES = ("dashboard", "library", "details", "import", "settings")
+LOGO = Path(__file__).parent / "assets" / "logo.png"
+MARK_SIZE = 34
+PHOTO_SIZE = 34
+DOT_SIZE = 8
 
 
-def _single_line(text: str, name: str) -> QLabel:
-    widget = label(text, name)
-    widget.setWordWrap(False)
-    return widget
+def app_mark(ratio: float) -> QPixmap:
+    """The logo in white on a teal square."""
+    pixels = round(MARK_SIZE * ratio)
+    drawing = QPixmap(str(LOGO)).scaledToWidth(
+        round(pixels * 0.74), Qt.TransformationMode.SmoothTransformation
+    )
+    painter = QPainter(drawing)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(drawing.rect(), QColor("white"))
+    painter.end()
+    mark = QPixmap(pixels, pixels)
+    mark.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(mark)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(theme.TEAL_DARK))
+    painter.drawRoundedRect(mark.rect(), pixels * 0.24, pixels * 0.24)
+    painter.drawPixmap((pixels - drawing.width()) // 2, (pixels - drawing.height()) // 2, drawing)
+    painter.end()
+    mark.setDevicePixelRatio(ratio)
+    return mark
+
+
+def _dot(color: str) -> QIcon:
+    picture = QPixmap(DOT_SIZE * 2, DOT_SIZE * 2)
+    picture.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(picture)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawEllipse(picture.rect())
+    painter.end()
+    return QIcon(picture)
 
 
 class Header(QFrame):
@@ -33,38 +65,51 @@ class Header(QFrame):
         super().__init__()
         self.setObjectName("navigation")
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(16, 8, 16, 0)
-        layout.setSpacing(4)
+        layout.setContentsMargins(16, 9, 16, 9)
+        self.mark = QLabel()
+        self.mark.setPixmap(app_mark(self.devicePixelRatioF()))
+        self.mark.setAccessibleName(tr("app.name"))
+        layout.addWidget(self.mark)
         layout.addStretch()
-        self.badge = _single_line("", "badge")
-        self.buttons = QButtonGroup(self)
-        for index, name in enumerate(PAGES):
-            button = QPushButton(tr(f"nav.{name}"))
-            button.setIcon(icon(name, theme.TEXT, theme.TEAL))
-            button.setIconSize(QSize(18, 18))
-            button.setCheckable(True)
-            # Keyboard users still reach it; a click or the first focus does not shade it.
-            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-            button.setChecked(index == 0)
-            self.buttons.addButton(button, index)
-            layout.addWidget(button)
-            if name == "library":
-                layout.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.buttons.idClicked.connect(self.chosen)
-        self._add_photo(layout)
-
-    def _add_photo(self, layout: QHBoxLayout) -> None:
+        self._add_tabs(layout)
+        layout.addStretch()
+        self.online = label(name="chip")
+        self.online.setWordWrap(False)
+        layout.addWidget(self.online)
+        layout.addSpacing(10)
         self.photo = QPushButton()
         self.photo.setObjectName("avatar")
         self.photo.setIconSize(QSize(PHOTO_SIZE, PHOTO_SIZE))
         self.photo.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.photo.setCursor(Qt.CursorShape.PointingHandCursor)
         self.photo.clicked.connect(self.photo_clicked)
-        layout.addSpacing(10)
-        layout.addWidget(self.photo, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self.photo)
+
+    def _add_tabs(self, layout: QHBoxLayout) -> None:
+        box = QFrame()
+        box.setObjectName("segmented")
+        inside = QHBoxLayout(box)
+        inside.setContentsMargins(3, 3, 3, 3)
+        inside.setSpacing(2)
+        self.buttons = QButtonGroup(self)
+        for index, name in enumerate(PAGES):
+            button = QPushButton(tr(f"nav.{name}").replace("&", "&&"))
+            button.setCheckable(True)
+            # Keyboard users still reach it; a click or the first focus does not shade it.
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            self.buttons.addButton(button, index)
+            inside.addWidget(button)
+        self.buttons.idClicked.connect(self.select)
+        self.buttons.idClicked.connect(self.chosen)
+        self.select(0)
+        layout.addWidget(box)
+
+    def show_online(self, online: bool) -> None:
+        """Say plainly whether the app may use the network."""
+        self.online.setText("● " + tr("header.online" if online else "header.offline"))
 
     def show_athlete(self, photo: str, name: str) -> None:
-        self.photo.setIcon(QIcon(avatar(photo, PHOTO_SIZE, self.devicePixelRatioF())))
+        self.photo.setIcon(QIcon(avatar(photo, PHOTO_SIZE, self.devicePixelRatioF(), name)))
         tip = name or tr("settings.profile")
         # Qt would read a name with markup as rich text in a tooltip.
         self.photo.setToolTip(html.escape(tip))
@@ -72,3 +117,8 @@ class Header(QFrame):
 
     def select(self, index: int) -> None:
         self.buttons.button(index).setChecked(True)
+        for button in self.buttons.buttons():
+            button.setIcon(_dot(theme.ORANGE) if button.isChecked() else QIcon())
+            name = tr(f"nav.{PAGES[self.buttons.id(button)]}").replace("&", "&&")
+            button.setText(f" {name}" if button.isChecked() else name)
+            button.setIconSize(QSize(DOT_SIZE, DOT_SIZE))

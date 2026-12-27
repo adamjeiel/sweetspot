@@ -39,7 +39,7 @@ def _exercise(application: QApplication, folder: Path) -> None:
         window.show()
         window.open_details(saved.id or 0)
         application.processEvents()
-        if not window.details_page.charts or window.sidebar.logo.pixmap().isNull():
+        if not window.details_page.charts or window.header.mark.pixmap().isNull():
             raise RuntimeError("Charts or images are missing from the package")
         window.close()
     finally:

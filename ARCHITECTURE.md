@@ -23,3 +23,5 @@ Files and SQLite do not share a transaction, which is why steps 4 through 6 exis
 |---|---|
 | Activity files | User-selected folder |
 | Database, settings, cache, backups | Internal app data folder |
+| Optional map tiles (`tiles/`, not backed up) | Internal app data folder |
+| Route copies for the heat map (`routes/`, not backed up) | Internal app data folder |

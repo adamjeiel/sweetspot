@@ -27,6 +27,10 @@
 | 20 | (2026-12-26) Semana e mês no dashboard, ano em tela separada | Preferência do autor |
 | 21 | (2026-12-27) `.exe` portátil e `.deb`, montados com PyInstaller no GitHub Actions | Sem ferramenta extra de instalador |
 | 22 | (2026-12-27) `.FIT` e Strava ficam para o fim; 0.1.0 sai só com GPX | Preferência do autor |
+| 23 | (2026-12-27) Mapa do OpenStreetMap sob demanda, opcional | Ver o terreno sem deixar de funcionar offline |
+| 24 | (2026-12-27) Mapa de calor offline, sem mapa de fundo | Não pedir ao servidor a área de todos os pedais |
+| 25 | (2026-12-27) Mapa vetorial do OpenFreeMap no lugar das imagens do OpenStreetMap | Mapa simples, nítido e nas cores do app, sem dependência nova |
+| 26 | (2026-12-27) Nova interface pelo mockup: favoritos e Dashboard com semana, mês e ano | Uma tela só para os três períodos |
 
 ## Em avaliação
 

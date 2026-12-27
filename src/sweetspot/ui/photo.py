@@ -47,8 +47,8 @@ def encode_photo(path: Path) -> str | None:
     return bytes(data.toBase64().data()).decode("ascii")
 
 
-def avatar(photo: str, size: int, ratio: float) -> QPixmap:
-    """A round picture of the athlete, or a silhouette when there is no photo."""
+def avatar(photo: str, size: int, ratio: float, name: str = "") -> QPixmap:
+    """A round picture of the athlete; without a photo, the initial or a silhouette."""
     pixels = round(size * ratio)
     result = QPixmap(pixels, pixels)
     result.fill(Qt.GlobalColor.transparent)
@@ -59,7 +59,15 @@ def avatar(photo: str, size: int, ratio: float) -> QPixmap:
     circle.addEllipse(QRectF(0, 0, pixels, pixels))
     painter.setClipPath(circle)
     image = QImage.fromData(QByteArray.fromBase64(photo.encode("ascii", "ignore")))
-    if image.isNull():
+    if image.isNull() and name.strip():
+        painter.fillRect(result.rect(), QColor(theme.TEAL_DARK))
+        font = painter.font()
+        font.setPixelSize(round(pixels * 0.45))
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor(theme.ORANGE))
+        painter.drawText(result.rect(), Qt.AlignmentFlag.AlignCenter, name.strip()[0].upper())
+    elif image.isNull():
         painter.fillRect(result.rect(), QColor(theme.LINE))
         inner = round(pixels * 0.6)
         start = (pixels - inner) // 2

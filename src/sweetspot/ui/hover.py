@@ -3,11 +3,12 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import cos, radians
 
 from matplotlib.backend_bases import Event, MouseEvent
 from matplotlib.lines import Line2D
+from matplotlib.text import Text
 
+from sweetspot.core.mercator import project
 from sweetspot.core.sample import Sample
 from sweetspot.ui.charts import Canvas
 from sweetspot.ui.formatting import number
@@ -33,6 +34,8 @@ class RouteHover:
         self.charts: list[_Chart] = []
         self.track: Canvas | None = None
         self.marker: Line2D | None = None
+        self.where: Text | None = None
+        self.background: object = None  # the drawing without the marks
 
     def add_chart(self, canvas: Canvas, field: str, unit: str, decimals: int) -> None:
         axes = canvas.figure.axes[0]
@@ -43,8 +46,12 @@ class RouteHover:
 
     def add_track(self, canvas: Canvas) -> None:
         axes = canvas.figure.axes[0]
-        (self.marker,) = axes.plot([], [], "o", color=ORANGE, markersize=9)
+        (self.marker,) = axes.plot([], [], "o", color=ORANGE, markersize=9, zorder=3, animated=True)
+        # Animated: moving them does not redraw the whole map underneath.
+        self.where = axes.set_title("", loc="right", fontsize=10)
+        self.where.set_animated(True)
         self.track = canvas
+        canvas.mpl_connect("draw_event", self._remember)
         canvas.mpl_connect("motion_notify_event", self._over_track)
         canvas.mpl_connect("figure_leave_event", self._leave)
 
@@ -63,13 +70,31 @@ class RouteHover:
             chart.canvas.draw_idle()
         if self.track is None or self.marker is None:
             return
-        known = sample and sample.longitude_deg is not None and sample.latitude_deg is not None
-        if sample and known:
-            self.marker.set_data([sample.longitude_deg], [sample.latitude_deg])
+        if sample and sample.longitude_deg is not None and sample.latitude_deg is not None:
+            x, y = project(sample.longitude_deg, sample.latitude_deg)
+            self.marker.set_data([x], [y])
         else:
             self.marker.set_data([], [])
-        self.track.figure.axes[0].set_title(where, loc="right", fontsize=10)
-        self.track.draw_idle()
+        assert self.where is not None
+        self.where.set_text(where)
+        if self.background is None:
+            self.track.draw_idle()
+            return
+        self.track.restore_region(self.background)  # type: ignore[arg-type]
+        self._draw_marks()
+        self.track.blit(self.track.figure.bbox)
+
+    def _remember(self, event: Event) -> None:
+        """After a full drawing, keep a copy and put the marks back on top."""
+        assert self.track is not None
+        self.background = self.track.copy_from_bbox(self.track.figure.bbox)
+        self._draw_marks()
+
+    def _draw_marks(self) -> None:
+        assert self.track is not None and self.marker is not None and self.where is not None
+        axes = self.track.figure.axes[0]
+        axes.draw_artist(self.marker)
+        axes.draw_artist(self.where)
 
     def _leave(self, event: Event) -> None:
         self.show(None)
@@ -82,12 +107,10 @@ class RouteHover:
         if not isinstance(event, MouseEvent) or event.xdata is None or event.ydata is None:
             return
         x, y = event.xdata, event.ydata
-        # A degree of longitude is shorter than one of latitude.
-        shrink = cos(radians(y))
-        placed = [
-            (((s.longitude_deg - x) * shrink) ** 2 + (s.latitude_deg - y) ** 2, index)
-            for index, s in enumerate(self.samples)
-            if s.longitude_deg is not None and s.latitude_deg is not None
-        ]
+        placed = []
+        for index, s in enumerate(self.samples):
+            if s.longitude_deg is not None and s.latitude_deg is not None:
+                sx, sy = project(s.longitude_deg, s.latitude_deg)
+                placed.append(((sx - x) ** 2 + (sy - y) ** 2, index))
         if placed:
             self.show(min(placed)[1])

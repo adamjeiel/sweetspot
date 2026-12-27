@@ -22,7 +22,11 @@ def load_series(
     connection: sqlite3.Connection, library: Path, activity_id: int
 ) -> list[list[Sample]]:
     """Read the stored file again and return its segments, ready to plot."""
-    activity = get_activity(connection, activity_id)
+    return read_series(library, get_activity(connection, activity_id))
+
+
+def read_series(library: Path, activity: Activity) -> list[list[Sample]]:
+    """Same, for an activity already loaded. Does not touch the database."""
     try:
         data = (library / activity.file_path).read_bytes()
         if hashlib.sha256(data).hexdigest() != activity.file_hash:

@@ -46,7 +46,7 @@ def test_copies_the_database_and_fills_the_new_values(tmp_path: Path) -> None:
     assert activity.hr_seconds == {150: 50.0}
     assert activity.processing_version == 2
     assert activity.distance_m == 111  # old values are not touched
-    copy = sqlite3.connect(tmp_path / "library-before-v2.db")
+    copy = sqlite3.connect(tmp_path / "library-before-v3.db")
     assert copy.execute("PRAGMA user_version").fetchone()[0] == 1
     copy.close()
     session.connection.close()

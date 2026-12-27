@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -28,6 +29,7 @@ from sweetspot.core.zones import ZONE_COUNT
 from sweetspot.i18n.translator import tr
 from sweetspot.services.backup import create_backup, restore_backup
 from sweetspot.services.library_folder import change_library_folder
+from sweetspot.services.map_tiles import clear_map_cache
 from sweetspot.services.recovery import find_orphans, set_aside_orphans
 from sweetspot.services.settings import (
     LANGUAGES,
@@ -78,7 +80,7 @@ class SettingsPage(QScrollArea):
         layout.addWidget(label(tr("nav.settings"), "title"))
         self.message = label()
         layout.addWidget(self.message)
-        sections = (self._profile(), self._heart_rate(), self._folder())
+        sections = (self._profile(), self._heart_rate(), self._map(), self._folder())
         for section in (*sections, self._backups(), self._orphans()):
             layout.addWidget(section)
         layout.addStretch()
@@ -209,6 +211,44 @@ class SettingsPage(QScrollArea):
         change = self._button("settings.change_folder", self.change_folder)
         return self._section("setup.folder", self.folder, self._row(change))
 
+    def _map(self) -> QFrame:
+        self.map_box = QCheckBox(tr("map.enable"))
+        self.map_box.setChecked(self.settings.show_map)
+        self.map_box.toggled.connect(self.set_online_map)
+        clear = self._button("map.clear", self.clear_map)
+        return self._section(
+            "map.title",
+            label(tr("map.help"), "muted"),
+            self.map_box,
+            self._row(clear),
+        )
+
+    def set_online_map(self, enabled: bool) -> None:
+        """Turning it on needs a yes, because it tells a server where you ride."""
+        if enabled == self.settings.show_map:
+            return
+        if enabled and not dialogs.confirm(self, tr("map.confirm"), tr("map.turn_on")):
+            self.map_box.setChecked(False)
+            return
+        settings = replace(self.settings, show_map=enabled)
+        try:
+            save_settings(self.data_folder, settings)
+        except OSError:
+            self.message.setText(tr("settings.error_save"))
+            self.map_box.setChecked(self.settings.show_map)
+            return
+        self.settings = settings
+        self.on_changed(settings)
+        self.message.setText(tr("settings.saved"))
+
+    def clear_map(self) -> None:
+        try:
+            clear_map_cache(self.data_folder)
+        except OSError:
+            self.message.setText(tr("map.clear_failed"))
+            return
+        self.message.setText(tr("map.cleared"))
+
     def _backups(self) -> QFrame:
         create = self._button("settings.backup", self.make_backup)
         restore = self._button("settings.restore", self.restore)
@@ -234,6 +274,7 @@ class SettingsPage(QScrollArea):
         self.folder.setText(settings.library_folder)
         self._show_saved_heart_rate()
         self._show_photo()
+        self.map_box.setChecked(settings.show_map)
         self.on_changed(settings)
 
     def save_profile(self) -> None:

@@ -9,10 +9,16 @@
 - Duplicidade confirmada (hash) e possível (semelhança).
 - Biblioteca com filtros por data e modalidade e pesquisa.
 - Editar título, notas e modalidade; excluir atividade.
-- Detalhes com métricas disponíveis, gráficos e traçado sem mapas online.
-- Dashboard com a semana e o mês; tela separada para o ano. Em cada período: distância, tempo em
+- Detalhes com métricas disponíveis, gráficos e traçado. Mapa simplificado nas cores do app
+  sob o traçado (dados do OpenStreetMap, via OpenFreeMap),
+  opcional e desligado por padrão, baixado apenas para o pedal aberto e guardado em cache.
+- Dashboard que alterna entre semana, mês e ano, com tendência, comparação com o período anterior
+  e barras de volume. Em cada período: distância, tempo em
   movimento, subida total, tempo em subida, potência média, zona de FC principal, quantidade e
   modalidades.
+- Mapa de calor das rotas na barra lateral, offline e sem mapa de fundo.
+- Consistência diária na barra lateral: 14 semanas, um quadrado por dia, pelo tempo em movimento.
+- Pedais favoritos, marcados em Detalhes e listados na barra lateral.
 - Cinco zonas de frequência cardíaca, com máxima estimada pelos pedais ou informada pelo atleta.
 - Recalcular, a partir do arquivo original, os valores novos de atividades já importadas.
 - Backups manuais e automáticos (banco, configurações e arquivos de atividade) com restauração validada.
@@ -21,7 +27,7 @@
 
 - Rolo/indoor, atividades virtuais e outros esportes (rejeitados quando identificáveis).
 - FTP, zonas de potência e métricas avançadas.
-- Edição de GPX ou FIT, heatmaps, calendário avançado, personalização profunda.
+- Edição de GPX ou FIT, calendário avançado, personalização profunda.
 - Integrações externas (incluindo Strava) e planejamento de treino.
 
 ## Critérios de conclusão

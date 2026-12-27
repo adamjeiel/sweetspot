@@ -2,15 +2,19 @@
 """Matplotlib drawings inside Qt."""
 
 from collections.abc import Sequence
-from math import cos, isnan, radians
+from math import isnan, nan
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6.QtGui import QWheelEvent
 
+from sweetspot.core.mercator import project, view_box
 from sweetspot.core.sample import Sample
 from sweetspot.ui.plot_data import chart_points, track_points
 from sweetspot.ui.theme import TEAL
+
+# Width over height of the route drawing, used to choose which tiles to ask for.
+MAP_ASPECT = 2.2
 
 
 class Canvas(FigureCanvasQTAgg):
@@ -44,18 +48,29 @@ def line_chart(
     return canvas
 
 
-def track_chart(segments: Sequence[Sequence[Sample]], title: str) -> Canvas | None:
-    """The shape of the route, without any map."""
+def track_chart(
+    segments: Sequence[Sequence[Sample]], title: str, with_map: bool = False
+) -> Canvas | None:
+    """The shape of the route, ready to receive a map behind it."""
     longitudes, latitudes = track_points(segments)
-    known = [value for value in latitudes if not isnan(value)]
+    points = [
+        (nan, nan) if isnan(lon) else project(lon, lat)
+        for lon, lat in zip(longitudes, latitudes, strict=True)
+    ]
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    known = [(x, y) for x, y in points if not isnan(x)]
     if not known:
         return None
-    canvas = Canvas(360)
+    canvas = Canvas(460 if with_map else 360)
     canvas.setAccessibleName(title)
     axes = canvas.figure.add_subplot()
-    axes.plot(longitudes, latitudes, color=TEAL, linewidth=1.5)
-    # A degree of longitude is shorter than one of latitude away from the equator.
-    axes.set_aspect(1 / cos(radians(sum(known) / len(known))), adjustable="datalim")
+    if with_map:  # a white edge keeps the line readable over roads and forests
+        axes.plot(xs, ys, color="white", linewidth=5, zorder=1)
+    axes.plot(xs, ys, color=TEAL, linewidth=2.5 if with_map else 1.5, zorder=2)
+    left, top, right, bottom = view_box([x for x, _ in known], [y for _, y in known], MAP_ASPECT)
+    axes.set_xlim(left, right, auto=None)
+    axes.set_ylim(bottom, top, auto=None)  # y grows to the south
+    axes.set_aspect("equal", adjustable="datalim")
     axes.set_title(title, loc="left", fontsize=10)
     axes.set_axis_off()
     return canvas

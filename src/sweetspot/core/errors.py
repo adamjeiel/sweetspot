@@ -57,3 +57,7 @@ class DatabaseNewerError(SweetspotError):
 
 class LibraryFolderError(SweetspotError):
     """The activity folder could not be changed. The old one stays in use."""
+
+
+class MapDataError(SweetspotError):
+    """A downloaded map tile could not be read."""

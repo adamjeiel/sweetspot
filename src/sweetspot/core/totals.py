@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Dashboard totals by week, month and year, using the local date of each ride."""
+"""Sums of rides, using the local date of each one."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -21,15 +21,6 @@ class Totals:
     climbing_time_s: float | None
     avg_power_w: float | None
     hr_seconds: dict[int, float]
-
-
-@dataclass(frozen=True)
-class Dashboard:
-    """The three periods that contain the chosen day."""
-
-    week: Totals
-    month: Totals
-    year: Totals
 
 
 def local_date(activity: Activity) -> date:
@@ -78,14 +69,4 @@ def total(activities: list[Activity]) -> Totals:
         climbing_time_s=_sum(a.climbing_time_s for a in activities),
         avg_power_w=_average_power(activities),
         hr_seconds=_merge_heart_rates(activities),
-    )
-
-
-def build_dashboard(activities: list[Activity], day: date) -> Dashboard:
-    """Totals of the week, month and year around the day."""
-    dated = [(local_date(a), a) for a in activities]
-    return Dashboard(
-        week=total([a for d, a in dated if week_start(d) == week_start(day)]),
-        month=total([a for d, a in dated if (d.year, d.month) == (day.year, day.month)]),
-        year=total([a for d, a in dated if d.year == day.year]),
     )

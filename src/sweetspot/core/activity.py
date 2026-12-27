@@ -39,3 +39,4 @@ class Activity:
     processing_version: int
     climbing_time_s: float | None = None
     hr_seconds: dict[int, float] | None = None  # moving seconds at each bpm
+    favorite: bool = False  # marked by the athlete to keep at hand

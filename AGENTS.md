@@ -1,103 +1,100 @@
-# AGENTS.md: guia para agentes de IA no Sweetspot
+# AGENTS.md: guide for AI agents in Sweetspot
 
-Este é o único guia. Se existirem `CLAUDE.md` ou `GEMINI.md`, eles só apontam para cá.
+This is the only guide. If `CLAUDE.md` or `GEMINI.md` exist, they only point here.
 
-## Missão
+## Mission
 
-Aplicativo desktop (Windows e Linux) para organizar e analisar atividades de ciclismo. Livre (GPL-3.0), local-first, offline-first, um atleta por instalação.
+Desktop application (Windows and Linux) for organizing and analyzing cycling activities. Free (GPL-3.0), local-first, offline-first, one athlete per installation.
 
-O escopo está em `docs/SCOPE.md`. Em 2026-12-26 o autor incluiu no MVP as zonas de frequência
-cardíaca e o recálculo de atividades já importadas. Zonas de potência, FTP e planejamento de treino
-continuam fora.
+Scope is in `docs/SCOPE.md`. On 2026-12-26 the author included heart rate zones and recalculation of already imported activities in the MVP. Power zones, FTP, and training planning remain out of scope.
 
-## Quando um pedido contraria este guia
+## When a request conflicts with this guide
 
-Antes de agir, confirme duas coisas com o usuário:
+Before acting, confirm two things with the user:
 
-1. Se a regra deve mesmo ser quebrada.
-2. Se este `AGENTS.md` deve ser alterado para ficar de acordo com o novo pedido.
+1. Whether the rule really should be broken.
+2. Whether this `AGENTS.md` should be changed to match the new request.
 
-## Antes de editar
+## Before editing
 
-1. Leia `README.md`, `ARCHITECTURE.md`, este arquivo, `docs/SCOPE.md` e `docs/CONTRACTS.md`.
-2. Inspecione o código existente.
-3. Identifique o módulo responsável e faça mudanças pequenas e cirúrgicas.
+1. Read `README.md`, `ARCHITECTURE.md`, this file, `docs/SCOPE.md`, and `docs/CONTRACTS.md`.
+2. Inspect the existing code.
+3. Identify the responsible module and make small, surgical changes.
 
-Se a tarefa puder afetar dados do usuário, arquitetura, contratos ou escopo, pare e pergunte.
+If the task could affect user data, architecture, contracts, or scope, stop and ask.
 
-## Fronteiras de arquitetura (`src/sweetspot/`)
+## Architecture boundaries (`src/sweetspot/`)
 
-| Camada | Responsabilidade |
+| Layer | Responsibility |
 |---|---|
-| `core/` | Modelos, regras de domínio e métricas. Sem Qt, sem SQL, sem leitura de arquivos. |
-| `database/` | SQLite, SQL explícito, transações e migrações. |
-| `importers/` | Leitura, validação e normalização de GPX e FIT. |
-| `platform/` | Caminhos, escrita atômica, backups e diferenças entre sistemas. |
-| `services/` | Casos de uso; coordenam as camadas acima. |
-| `ui/` | Apresentação. Acessa dados somente por `services/`. |
-| `i18n/` | Traduções. |
+| `core/` | Models, domain rules, and metrics. No Qt, no SQL, no file reading. |
+| `database/` | SQLite, explicit SQL, transactions, and migrations. |
+| `importers/` | Reading, validating, and normalizing GPX and FIT. |
+| `platform/` | Paths, atomic writes, backups, and OS differences. |
+| `services/` | Use cases; coordinate the layers above. |
+| `ui/` | Presentation. Accesses data only through `services/`. |
+| `i18n/` | Translations. |
 
-`integrations/` só será criada quando houver uma integração aprovada. Um teste (`tests/unit/test_architecture.py`) verifica os imports permitidos e que só `ui/` importa Qt.
+`integrations/` will only be created when there is an approved integration. A test (`tests/unit/test_architecture.py`) verifies allowed imports and that only `ui/` imports Qt.
 
-## Código
+## Code
 
-- Python 3.11+, com type hints em todas as assinaturas (`mypy src`).
-- Ruff (`ruff check`, `ruff format`), linhas de até 100 caracteres.
-- `PascalCase` para classes, `snake_case` para funções e módulos, `UPPER_CASE` para constantes.
-- Todo `.py` começa com `# SPDX-License-Identifier: GPL-3.0-only`.
-- Comentários e docstrings em **inglês simples**. Docstring obrigatória em todo módulo, classe e função com 20 linhas ou mais.
-- Comentário explica o porquê, não repete o código.
-- Sem `print` (use logging) e sem `except: pass`.
+- Python 3.11+, with type hints on all signatures (`mypy src`).
+- Ruff (`ruff check`, `ruff format`), lines up to 100 characters.
+- `PascalCase` for classes, `snake_case` for functions and modules, `UPPER_CASE` for constants.
+- Every `.py` file starts with `# SPDX-License-Identifier: GPL-3.0-only`.
+- Comments and docstrings in **plain English**. Docstring required on every module, class, and function with 20 lines or more.
+- Comments explain why, not what the code repeats.
+- No `print` (use logging) and no `except: pass`.
 
-## Como trabalhamos
+## How we work
 
-O rumo é decidido em conjunto. O agente implementa e explica tudo o que escreveu: o que faz, por que e como testar.
+Direction is decided together. The agent implements and explains everything written: what it does, why, and how to test.
 
-## Idiomas
+## Languages
 
-- Conversa com o usuário: português do Brasil.
-- Interface: português (`pt-BR`) e inglês (`en`) desde o início. Nenhum texto visível fixo no código: use `tr("chave")`. Um teste falha se faltar chave em algum idioma.
+- Conversation with the user: Brazilian Portuguese.
+- Interface: Portuguese (`pt-BR`) and English (`en`) from the start. No hardcoded visible text in code: use `tr("key")`. A test fails if a key is missing in any language.
 
-## Dados
+## Data
 
-- O arquivo importado (GPX ou FIT) é a fonte original e nunca é modificado.
-- Antes de mudar a estrutura do banco, o app guarda uma cópia. O recálculo só preenche valores
-  derivados e nunca altera o que o usuário editou.
-- XML com `DOCTYPE` é rejeitado antes da leitura.
-- Escrita atômica para todo arquivo gravado pelo app.
-- Uma importação nunca deixa atividade pela metade.
-- Testes usam `tmp_path`, nunca a pasta real do usuário.
-- Atividades reais (GPX, FIT) podem conter localização de casa: não vão para o repositório sem autorização explícita.
+- The imported file (GPX or FIT) is the original source and is never modified.
+- Before changing the database schema, the app saves a backup. Recalculation only fills derived values and never alters what the user edited.
+- XML with `DOCTYPE` is rejected before parsing.
+- Atomic writes for every file written by the app.
+- An import never leaves a half-written activity.
+- Tests use `tmp_path`, never the user's real folder.
+- Real activities (GPX, FIT) may contain home location: do not add them to the repository without explicit permission.
 
-## Proibido sem aprovação
+## Forbidden without approval
 
-- Adicionar dependências.
-- Usar ORM, Qt WebEngine, mapas online ou telemetria.
-- Implementar ou deixar esboçado algo fora de `docs/SCOPE.md`.
-- Mudar `docs/CONTRACTS.md` em silêncio.
+- Adding dependencies.
+- Using an ORM, Qt WebEngine, online maps, or telemetry.
+- Implementing or leaving stubs for anything outside `docs/SCOPE.md`.
+- Changing `docs/CONTRACTS.md` silently.
 
-## Testes
+## Tests
 
-- `tests/unit/`: lógica, sem widgets.
-- `tests/ui/`: tudo que cria `QApplication` ou widget.
-- `tests/integration/`: várias camadas com arquivos reais.
+- `tests/unit/`: logic, no widgets.
+- `tests/ui/`: anything that creates a `QApplication` or widget.
+- `tests/integration/`: multiple layers with real files.
 
-O nome do arquivo descreve o comportamento protegido (`test_import_rejects_running.py`).
+File names describe the protected behavior (`test_import_rejects_running.py`).
 
 ## Commits
 
-Em inglês, no imperativo, uma mudança por commit. Nunca reescreva histórico publicado.
+In English, imperative mood, one change per commit. Never rewrite published history.
 
-## Ao concluir uma tarefa
+## When finishing a task
 
-Rode `ruff check`, `ruff format --check`, `mypy src` e `pytest`. Revise o diff, atualize `CHANGELOG.md` se o usuário perceber a mudança, e responda em português com:
+Run `ruff check`, `ruff format --check`, `mypy src`, and `pytest`. Review the diff, update `CHANGELOG.md` if the user will notice the change, and respond in Portuguese with:
 
-1. Resumo.
-2. Arquivos criados ou modificados.
-3. Decisões técnicas importantes.
-4. Testes e comandos executados.
-5. Resultados reais.
-6. Problemas e riscos restantes.
-7. Próximo passo recomendado.
+1. Summary.
+2. Files created or modified.
+3. Key technical decisions.
+4. Tests and commands run.
+5. Actual results.
+6. Remaining issues and risks.
+7. Recommended next step.
 
-Nunca diga que um teste passou sem tê-lo executado.
+Never claim a test passed without running it.

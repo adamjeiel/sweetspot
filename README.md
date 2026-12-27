@@ -1,26 +1,25 @@
 # Sweetspot
 
-Aplicativo desktop livre, local-first e offline-first para organizar e analisar atividades de ciclismo (estrada, gravel e XC) no Windows e no Linux.
+Free, local-first, and offline-first desktop app for organizing and analyzing cycling activities (road, gravel, and XC) on Windows and Linux.
 
-**Estado:** em desenvolvimento, versões de pré-lançamento.
+**Status:** in development, pre-release builds.
 
-## Instalar
+## Install
 
-Baixe na página de [releases](https://github.com/adamjeiel/sweetspot/releases):
+Download from the [releases](https://github.com/adamjeiel/sweetspot/releases) page:
 
-- **Windows:** o arquivo `.exe` é portátil, é só executar. Como não é assinado, o Windows pode pedir
-  confirmação em "Mais informações" e "Executar assim mesmo".
-- **Ubuntu 22.04+, Debian 12+ e derivados:** `sudo apt install ./sweetspot_*_amd64.deb`
+- **Windows:** the `.exe` file is portable; just run it. Because it is unsigned, Windows may ask for confirmation under "More info" and "Run anyway".
+- **Ubuntu 22.04+, Debian 12+, and derivatives:** `sudo apt install ./sweetspot_*_amd64.deb`
 
-## Princípios
+## Principles
 
-- Seus dados ficam no seu computador.
-- Sem conta obrigatória e sem telemetria.
-- A importação manual de arquivos `.GPX` funciona sem internet. O `.FIT` está planejado.
+- Your data stays on your computer.
+- No mandatory account and no telemetry.
+- Manual `.GPX` file import works offline. `.FIT` is planned.
 
-## Desenvolvimento
+## Development
 
-Requer Python 3.11+ e [uv](https://docs.astral.sh/uv/).
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
@@ -30,20 +29,20 @@ uv run ruff format --check
 uv run mypy src
 ```
 
-## Documentação
+## Documentation
 
-| Arquivo | Conteúdo |
+| File | Contents |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Regras para agentes de IA |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Camadas e fluxo de dados |
-| [docs/SCOPE.md](docs/SCOPE.md) | O que entra no MVP e o que fica fora |
-| [docs/CONTRACTS.md](docs/CONTRACTS.md) | Nomes, unidades e modelos |
-| [docs/DATABASE.md](docs/DATABASE.md) | Modelo de dados |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Fases e checklist |
-| [docs/TESTING.md](docs/TESTING.md) | Estratégia de testes |
-| [docs/RELEASE.md](docs/RELEASE.md) | Como publicar uma versão |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisões e motivos |
+| [AGENTS.md](AGENTS.md) | Rules for AI agents |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers and data flow |
+| [docs/SCOPE.md](docs/SCOPE.md) | What is in scope for MVP and what is out |
+| [docs/CONTRACTS.md](docs/CONTRACTS.md) | Names, units, and models |
+| [docs/DATABASE.md](docs/DATABASE.md) | Data model |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and checklist |
+| [docs/TESTING.md](docs/TESTING.md) | Testing strategy |
+| [docs/RELEASE.md](docs/RELEASE.md) | How to publish a release |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions and rationale |
 
-## Licença
+## License
 
-GPL-3.0-only. Veja [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](LICENSE).

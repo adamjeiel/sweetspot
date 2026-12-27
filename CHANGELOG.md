@@ -2,25 +2,24 @@
 
 ## 0.1.0 (2026-12-27)
 
-Primeiro pré-lançamento. Importa apenas GPX.
+First pre-release. Imports GPX only.
 
-- Pacotes `.exe` para Windows e `.deb` para Linux.
-- Recuperação de um arquivo de configurações danificado.
-- Estrutura inicial e documentação do projeto.
-- Primeira tela: navegação e dashboard.
-- Primeiro uso e importação com revisão.
-- Semana e mês no dashboard e uma tela separada para o ano.
-- Tempo em subida, potência média e zonas de frequência cardíaca, com FC máxima automática ou manual.
-- Atualização do banco com cópia de segurança e recálculo dos pedais já importados.
-- Foto do atleta nas configurações, exibida no canto superior de todas as telas.
-- Barra lateral com o logo, o atleta, o último pedal e um backup rápido.
-- Biblioteca e detalhes no novo visual; gráficos mostram o mesmo ponto ao passar o mouse.
-- Tela de importação no novo visual, aceitando arquivos arrastados.
-- Novo visual seguindo o mockup: cabeçalho com ícones e dashboard redesenhado.
-- Configurações, backup, restauração e recuperação pela interface.
-- Detalhes da atividade com métricas, traçado e gráficos.
-- Biblioteca com pesquisa, filtros, edição e exclusão.
-- Correção: texto ilegível quando o sistema está em modo escuro.
-- Escopo: GPX passa a ser aceito, além de FIT.
-- Núcleo sem interface: importação de GPX (individual e em lote), duplicidade, edição, exclusão para a
-  lixeira, pesquisa, troca da pasta de atividades, totais do dashboard, dados para gráficos, backup, restauração e recuperação.
+- `.exe` packages for Windows and `.deb` packages for Linux.
+- Recovery from a corrupted settings file.
+- Initial project structure and documentation.
+- First screen: navigation and dashboard.
+- First-time setup and import with review.
+- Week and month on the dashboard, plus a separate screen for the year.
+- Climbing time, average power, and heart rate zones, with automatic or manual max HR.
+- Database migration with backup and recalculation of previously imported rides.
+- Athlete photo in settings, displayed in the top corner of all screens.
+- Sidebar with logo, athlete, last ride, and quick backup.
+- Library and details in the new look; charts highlight the same point on hover.
+- Import screen in the new look, accepting drag-and-drop files.
+- New look based on the mockup: header with icons and redesigned dashboard.
+- Settings, backup, restore, and recovery via the UI.
+- Activity details with metrics, track, and charts.
+- Library with search, filters, editing, and deletion.
+- Fix: unreadable text when the system is in dark mode.
+- Scope: GPX is now supported alongside FIT.
+- Headless core: GPX import (single and batch), deduplication, editing, move-to-trash deletion, search, changing the activities folder, dashboard totals, chart data, backup, restore, and recovery.

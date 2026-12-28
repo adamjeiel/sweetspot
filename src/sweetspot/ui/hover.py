@@ -4,6 +4,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import numpy as np
+from matplotlib.artist import Artist
 from matplotlib.backend_bases import Event, MouseEvent
 from matplotlib.lines import Line2D
 from matplotlib.text import Text
@@ -16,10 +18,41 @@ from sweetspot.ui.plot_data import nearest_index, route_samples
 from sweetspot.ui.theme import MUTED, ORANGE
 
 
+class _Overlay:
+    """Marks painted over a finished drawing, so moving them costs almost nothing."""
+
+    def __init__(self, canvas: Canvas, artists: Sequence[Artist]) -> None:
+        self.canvas = canvas
+        self.artists = artists
+        self.background: object = None  # the drawing without the marks
+        for artist in artists:
+            artist.set_animated(True)  # left out of the normal drawing
+        canvas.mpl_connect("draw_event", self._remember)
+
+    def paint(self) -> None:
+        if self.background is None:
+            self.canvas.draw_idle()
+            return
+        self.canvas.restore_region(self.background)  # type: ignore[arg-type]
+        self._draw()
+        self.canvas.blit(self.canvas.figure.bbox)
+
+    def _remember(self, event: Event) -> None:
+        """After a full drawing, keep a copy and put the marks back on top."""
+        self.background = self.canvas.copy_from_bbox(self.canvas.figure.bbox)
+        self._draw()
+
+    def _draw(self) -> None:
+        axes = self.canvas.figure.axes[0]
+        for artist in self.artists:
+            axes.draw_artist(artist)
+
+
 @dataclass
 class _Chart:
-    canvas: Canvas
+    overlay: _Overlay
     cursor: Line2D
+    where: Text
     field: str
     unit: str
     decimals: int
@@ -35,28 +68,39 @@ class RouteHover:
         self.track: Canvas | None = None
         self.marker: Line2D | None = None
         self.where: Text | None = None
-        self.background: object = None  # the drawing without the marks
+        self.overlay: _Overlay | None = None
+        self.shown: int | None = None
+        # Projected once: doing it on every mouse move made the route lag.
+        placed = [
+            (*project(s.longitude_deg, s.latitude_deg), index)
+            for index, s in enumerate(self.samples)
+            if s.longitude_deg is not None and s.latitude_deg is not None
+        ]
+        self.points = np.array(placed, dtype=float).reshape(-1, 3)
 
     def add_chart(self, canvas: Canvas, field: str, unit: str, decimals: int) -> None:
         axes = canvas.figure.axes[0]
         cursor = axes.axvline(0, color=MUTED, linewidth=0.8, visible=False)
-        self.charts.append(_Chart(canvas, cursor, field, unit, decimals))
+        where = axes.set_title("", loc="right", fontsize=10)
+        overlay = _Overlay(canvas, (cursor, where))
+        self.charts.append(_Chart(overlay, cursor, where, field, unit, decimals))
         canvas.mpl_connect("motion_notify_event", self._over_chart)
         canvas.mpl_connect("figure_leave_event", self._leave)
 
     def add_track(self, canvas: Canvas) -> None:
         axes = canvas.figure.axes[0]
-        (self.marker,) = axes.plot([], [], "o", color=ORANGE, markersize=9, zorder=3, animated=True)
-        # Animated: moving them does not redraw the whole map underneath.
+        (self.marker,) = axes.plot([], [], "o", color=ORANGE, markersize=9, zorder=3)
         self.where = axes.set_title("", loc="right", fontsize=10)
-        self.where.set_animated(True)
+        self.overlay = _Overlay(canvas, (self.marker, self.where))
         self.track = canvas
-        canvas.mpl_connect("draw_event", self._remember)
         canvas.mpl_connect("motion_notify_event", self._over_track)
         canvas.mpl_connect("figure_leave_event", self._leave)
 
     def show(self, index: int | None) -> None:
         """Mark one sample everywhere, or clear the marks with None."""
+        if index == self.shown:
+            return
+        self.shown = index
         sample = None if index is None else self.samples[index]
         where = "" if index is None else f"km {number(self.kilometres[index], self.language, 1)}"
         for chart in self.charts:
@@ -66,35 +110,17 @@ class RouteHover:
                 value = getattr(sample, chart.field)
                 text = f"{where} · {number(value, self.language, chart.decimals)} {chart.unit}"
             chart.cursor.set_visible(index is not None)
-            chart.canvas.figure.axes[0].set_title(text, loc="right", fontsize=10)
-            chart.canvas.draw_idle()
-        if self.track is None or self.marker is None:
+            chart.where.set_text(text)
+            chart.overlay.paint()
+        if self.overlay is None or self.marker is None or self.where is None:
             return
         if sample and sample.longitude_deg is not None and sample.latitude_deg is not None:
             x, y = project(sample.longitude_deg, sample.latitude_deg)
             self.marker.set_data([x], [y])
         else:
             self.marker.set_data([], [])
-        assert self.where is not None
         self.where.set_text(where)
-        if self.background is None:
-            self.track.draw_idle()
-            return
-        self.track.restore_region(self.background)  # type: ignore[arg-type]
-        self._draw_marks()
-        self.track.blit(self.track.figure.bbox)
-
-    def _remember(self, event: Event) -> None:
-        """After a full drawing, keep a copy and put the marks back on top."""
-        assert self.track is not None
-        self.background = self.track.copy_from_bbox(self.track.figure.bbox)
-        self._draw_marks()
-
-    def _draw_marks(self) -> None:
-        assert self.track is not None and self.marker is not None and self.where is not None
-        axes = self.track.figure.axes[0]
-        axes.draw_artist(self.marker)
-        axes.draw_artist(self.where)
+        self.overlay.paint()
 
     def _leave(self, event: Event) -> None:
         self.show(None)
@@ -106,11 +132,7 @@ class RouteHover:
     def _over_track(self, event: Event) -> None:
         if not isinstance(event, MouseEvent) or event.xdata is None or event.ydata is None:
             return
-        x, y = event.xdata, event.ydata
-        placed = []
-        for index, s in enumerate(self.samples):
-            if s.longitude_deg is not None and s.latitude_deg is not None:
-                sx, sy = project(s.longitude_deg, s.latitude_deg)
-                placed.append(((sx - x) ** 2 + (sy - y) ** 2, index))
-        if placed:
-            self.show(min(placed)[1])
+        if not len(self.points):
+            return
+        distances = (self.points[:, 0] - event.xdata) ** 2 + (self.points[:, 1] - event.ydata) ** 2
+        self.show(int(self.points[int(distances.argmin()), 2]))

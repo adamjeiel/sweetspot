@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The overview screen: one period at a time, week, month or year."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from datetime import date
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -17,10 +17,11 @@ from PySide6.QtWidgets import (
 from sweetspot.core.activity import Activity
 from sweetspot.core.totals import Totals
 from sweetspot.core.trends import KINDS, Overview, overview
+from sweetspot.core.zones import ZONE_LIMITS
 from sweetspot.i18n.translator import tr
 from sweetspot.ui.dashboard_widgets import BarChart, MetricCard
 from sweetspot.ui.formatting import duration, full_date, kilometers, number, short_date
-from sweetspot.ui.periods import ModalityCard, Page, PeriodStats
+from sweetspot.ui.periods import ModalityCard, Page, PeriodStats, arrange
 from sweetspot.ui.widgets import label
 
 METRICS = ("distance", "time", "elevation", "activities")
@@ -37,6 +38,8 @@ def _change(now: float | None, before: float | None, language: str) -> str:
 class DashboardPage(Page):
     """Four numbers with their trend, the volume bars and the rest of the period."""
 
+    advanced_requested = Signal()
+
     def __init__(self, language: str) -> None:
         super().__init__()
         self.language = language
@@ -44,15 +47,15 @@ class DashboardPage(Page):
         self.activities: Sequence[Activity] = []
         self.today = date.min
         self.max_hr: int | None = None
+        self.hr_limits: Sequence[int] = ZONE_LIMITS
         self._add_heading()
         self.empty = label(tr("dashboard.empty"), "muted")
         self.body.addWidget(self.empty)
         self.metrics = {key: MetricCard(tr(f"metric.{key}")) for key in METRICS}
-        grid = QGridLayout()
-        grid.setSpacing(12)
-        for index, card in enumerate(self.metrics.values()):
-            grid.addWidget(card, index // 2, index % 2)
-        self.body.addLayout(grid)
+        self.grid = QGridLayout()
+        self.grid.setSpacing(12)
+        arrange(self.grid, self.metrics, (), 2)
+        self.body.addLayout(self.grid)
         self._add_volume()
         self.stats = PeriodStats(language, columns=3)
         self.body.addWidget(self.stats)
@@ -82,6 +85,9 @@ class DashboardPage(Page):
             self.periods.addButton(button, index)
             inside.addWidget(button)
         self.periods.idClicked.connect(lambda index: self.choose(KINDS[index]))
+        self.advanced = QPushButton(tr("performance.title"))
+        self.advanced.clicked.connect(self.advanced_requested)
+        row.addWidget(self.advanced, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(box, 0, Qt.AlignmentFlag.AlignVCenter)
         self.body.addLayout(row)
         rule = QFrame()
@@ -107,6 +113,12 @@ class DashboardPage(Page):
         inside.addWidget(self.volume)
         self.body.addWidget(box)
 
+    def customize(self, hr_limits: Sequence[int], hidden: Collection[str]) -> None:
+        """Apply the profile: zone limits and which cards to show."""
+        self.hr_limits = hr_limits
+        arrange(self.grid, self.metrics, hidden, 2)
+        self.stats.hide_cards(hidden)
+
     def refresh(
         self, activities: Sequence[Activity], today: date, name: str, max_hr: int | None
     ) -> None:
@@ -127,7 +139,7 @@ class DashboardPage(Page):
         data = overview(self.activities, self.today, kind)
         self._show_metrics(data)
         self._show_volume(data)
-        self.stats.show_totals(data.totals, self.max_hr)
+        self.stats.show_totals(data.totals, self.max_hr, self.hr_limits)
         self.modalities.show_totals(data.totals)
 
     def _show_metrics(self, data: Overview) -> None:

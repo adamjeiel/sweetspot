@@ -12,6 +12,10 @@ SHAPES = {
     '<rect x="14" y="12" width="7" height="9" rx="1"/>'
     '<rect x="3" y="16" width="7" height="5" rx="1"/>',
     "year": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "bike": '<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/>'
+    '<path d="M5.5 17l4-7h7l2 7M9.5 10l3 7 4-7M8 7h3M15 6h2l-.5 4"/>',
+    "download": '<path d="M12 4v11M7 11l5 5 5-5M4 19h16"/>',
+    "sidebar": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     "library": '<path d="M4 6h16M4 12h16M4 18h11"/>',
     "details": '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
     "import": '<path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5"/>',

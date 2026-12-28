@@ -6,7 +6,7 @@ This is the only guide. If `CLAUDE.md` or `GEMINI.md` exist, they only point her
 
 Desktop application (Windows and Linux) for organizing and analyzing cycling activities. Free (GPL-3.0), local-first, offline-first, one athlete per installation.
 
-Scope is in `docs/SCOPE.md`. On 2026-12-26 the author included heart rate zones and recalculation of already imported activities in the MVP. Power zones, FTP, and training planning remain out of scope.
+Scope is in `docs/SCOPE.md`. On 2026-12-26 the author included heart rate zones and recalculation of already imported activities in the MVP. Training plans remain out of scope (power zones and FTP came in on 2026-12-27, see below).
 
 On 2026-12-27 the author approved an optional online map under the route. It is the only network use
 in the app. The same day, the picture map was replaced by vector data from OpenFreeMap, drawn by
@@ -18,6 +18,22 @@ route heat map into scope. It works offline and never requests map tiles. The da
 Also on 2026-12-27 the author adopted a new interface mockup: favorite rides, a dashboard with a
 week, month or year switch (which replaces the separate year screen), trend lines, comparison with
 the previous period and volume bars. A global search was left out for now.
+
+Also on 2026-12-27 the author brought FTP and power zones into scope, with a profile screen (weight,
+height, FTP, zones and the dashboard metrics to show).
+
+On 2026-12-28 the author brought equipment into scope: bikes with their specs and a maintenance
+list due by distance or days.
+
+Also on 2026-12-28 the author brought power estimation into scope. An estimate is always labeled as
+one, and measured power wins over it.
+
+Also on 2026-12-28 the author brought an advanced mode into scope: normalized power, intensity,
+training load and best efforts. Training planning is still out.
+
+Also on 2026-12-28 the author brought workouts into scope (ready-made and personal ones, exported
+to a file) and the written contracts for future integrations. Scheduled training plans, logins and
+any network integration are still out.
 
 ## When a request conflicts with this guide
 
@@ -65,7 +81,8 @@ Direction is decided together. The agent implements and explains everything writ
 ## Languages
 
 - Conversation with the user: Brazilian Portuguese.
-- Interface: Portuguese (`pt-BR`) and English (`en`) from the start. No hardcoded visible text in code: use `tr("key")`. A test fails if a key is missing in any language.
+- Interface: Portuguese (`pt-BR`) and English (`en`) from the start, plus Spanish (`es`), added by the
+  author on 2026-12-27. No hardcoded visible text in code: use `tr("key")`. A test fails if a key is missing in any language.
 
 ## Data
 

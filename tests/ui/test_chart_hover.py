@@ -32,3 +32,20 @@ def test_marks_and_clears(application: QApplication) -> None:
     hover.show(None)
     assert chart.figure.axes[0].get_title(loc="right") == ""
     assert list(hover.marker.get_xdata()) == []
+
+
+def test_moving_over_the_route_does_not_redraw_it(application: QApplication) -> None:
+    hover = RouteHover([SEGMENT], "pt-BR")
+    chart = line_chart([SEGMENT], "altitude_m", "Altitude", "m")
+    track = track_chart([SEGMENT], "Route")
+    assert chart is not None and track is not None
+    hover.add_chart(chart, "altitude_m", "m", 0)
+    hover.add_track(track)
+    drawings: list[object] = []
+    for canvas in (chart, track):
+        canvas.draw()
+        canvas.mpl_connect("draw_event", drawings.append)
+    for index in (1, 2, 3, None):
+        hover.show(index)
+    application.processEvents()
+    assert drawings == []

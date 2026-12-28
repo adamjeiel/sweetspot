@@ -3,7 +3,7 @@
 
 import hashlib
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -16,6 +16,7 @@ from sweetspot.core.errors import (
 )
 from sweetspot.core.metrics import Metrics, compute_metrics
 from sweetspot.database.activities import add_activity, has_file_hash, list_activities
+from sweetspot.database.bikes import default_bike_id
 from sweetspot.importers.gpx import GpxTrack, parse_gpx
 from sweetspot.platform.files import atomic_write, local_utc_offset_s
 
@@ -111,7 +112,8 @@ def save_activity(
         raise ImportFailedError("import.error_cannot_save")
     try:
         atomic_write(destination, preview.data)
-        return add_activity(connection, activity)
+        with_bike = replace(activity, bike_id=default_bike_id(connection))
+        return add_activity(connection, with_bike)
     except (OSError, sqlite3.Error) as exc:
         destination.unlink(missing_ok=True)
         raise ImportFailedError("import.error_cannot_save") from exc

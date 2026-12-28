@@ -80,7 +80,8 @@ Formatos: `.gpx` e `.fit`. Só ciclismo ao ar livre. Em lote, cada arquivo é in
   **(a calibrar)**. Sem altitude, `None`.
 - `hr_seconds`: tempo em movimento em cada batimento. Intervalos com mais de 30 s não contam. Sem FC,
   `None`. Guardar por batimento permite mudar a FC máxima sem recalcular.
-- Zonas, em % da FC máxima: Z1 até 60, Z2 até 70, Z3 até 80, Z4 até 90, Z5 acima.
+- Zonas, em % da FC máxima (padrão, ajustável no perfil): Z1 até 60, Z2 até 70, Z3 até 80, Z4 até 90,
+  Z5 acima.
 - FC máxima: a informada nas configurações (100 a 230) ou, se `0`, a maior sustentada por 5 s somando
   todos os pedais.
 - Potência média de um período: média das atividades que têm o dado, ponderada pelo tempo em movimento.
@@ -165,6 +166,66 @@ fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
 - O app oferece recuperar `settings.json` do backup mais recente ou começar com o padrão. O arquivo
   danificado é renomeado para `settings-damaged-<data>.json`, nunca apagado.
 
+### Perfil
+
+- Em `settings.json`: `weight_kg` (30 a 250), `height_cm` (100 a 230) e `ftp_w` (50 a 600); `0` é
+  "não informado".
+- `hr_zone_limits`: 4 percentuais crescentes da FC máxima (padrão 60, 70, 80, 90).
+  `power_zone_limits`: 6 percentuais crescentes do FTP (padrão 55, 75, 90, 105, 120, 150).
+- `hidden_metrics`: métricas escondidas no Dashboard, para que uma métrica nova apareça por padrão.
+- Versões anteriores do app tratam essas chaves como configurações danificadas.
+
+### Equipamentos
+
+- Migração 0004: tabelas `bike` e `maintenance` e a coluna `activity.bike_id` (opcional).
+- Peso (4 a 40 kg), largura (18 a 130 mm) e calibragem (5 a 160 psi); `0` é "não informado".
+- Só uma bike padrão; ela é marcada nos pedais importados depois.
+- Excluir uma bike apaga as tarefas dela; os pedais continuam, sem bike.
+- Uma tarefa vence quando passam os km ou os dias. Contam os pedais com data local posterior à
+  data em que foi feita.
+
+### Potência
+
+- Se algum ponto tem potência medida, ela vale e nada é estimado.
+- Estimativa: rolamento, gravidade, ar e aceleração, com transmissão de 97%. Sem vento. Janela de
+  4 s para cada lado na velocidade e de 30 m na inclinação **(valores a calibrar com medidor)**.
+- Massa: peso do atleta mais o da bike (sem bike: 9, 10,5 ou 12 kg por modalidade). Sem o peso do
+  atleta não há estimativa.
+- O tipo do pedal define o piso; guidão define a área frontal; pneu define o rolamento.
+- Médias e zonas contam o tempo em movimento, com roda livre como 0 W.
+- É calculada ao abrir o pedal e não é gravada. O Dashboard mostra só potência medida.
+
+### Modo avançado
+
+- Semana atual e 5 anteriores, de domingo a sábado.
+- Série de 1 s por trecho; uma pausa de mais de 30 s abre um novo trecho.
+- Potência normalizada: média de quarta potência das médias móveis de 30 s. IF = NP / FTP.
+  TSS = horas x IF² x 100.
+- Melhores potências: 5 s, 1, 5, 20 e 60 min, sem pausas no meio.
+- Lê os arquivos só quando a tela é aberta; nada é gravado.
+
+### Treinos
+
+- Migração 0005: tabela `workout`, com os blocos em JSON.
+- Bloco: repetições (1 a 50), esforço e pausa em segundos (10 s a 6 h; pausa 0 = sem pausa) e alvos
+  em % do FTP (30 a 300).
+- Modelos prontos ficam no código; salvar um modelo cria uma cópia do atleta.
+- Exportação `.zwo` com escrita atômica.
+
+### Integrações futuras (ainda não implementadas)
+
+Regras para qualquer uma: opcional, desligada por padrão, pede confirmação antes de enviar dados,
+o app continua funcionando offline e o arquivo original nunca é alterado. Cada uma precisa de
+aprovação própria antes de criar `integrations/`.
+
+| Integração | Sentido | Contrato |
+|---|---|---|
+| Ciclocomputador / outros programas | treino sai | `core/workout.py::WorkoutExporter`: `extension` e `encode(workout) -> bytes` |
+| FIT (atividade) | entra | mesmo caminho do GPX: bytes -> trilha validada -> `Preview`; duplicata por hash. Exige leitor (dependência a aprovar) |
+| FIT (treino) | sai | um `WorkoutExporter` |
+| Strava / Garmin | entra | baixa o arquivo original e usa a importação normal; guardar token fora dos backups |
+| Strava / Garmin | sai | só com ação do usuário, um item por vez |
+
 ### Mapa
 
 - `show_map` (padrão `false`) e `tile_url` (modelo `https://.../{z}/{x}/{y}.pbf`) em `settings.json`.
@@ -247,7 +308,7 @@ Logs em `logs/sweetspot.log` (rotativo). Falha no backup automático avisa, mas 
 | `services/dashboard.py` | `estimated_max_heart_rate(connection) -> int \| None` |
 | `services/dashboard.py` | `latest_activity(connection) -> Activity \| None` |
 | `services/reprocess.py` | `reprocess_library(connection, library) -> int` |
-| `core/zones.py` | `zone_seconds(hr_seconds, max_bpm)`, `main_zone`, `zone_floors`, `estimate_max_hr` |
+| `core/zones.py` | `zone_seconds(hr_seconds, max_bpm, limits)`, `main_zone`, `zone_floors`, `valid_limits`, `estimate_max_hr` |
 | `services/backup.py` | `last_backup(data_folder) -> datetime \| None` |
 | `services/first_use.py` | `complete_setup(connection, data_folder, athlete_name, language, library_folder)` |
 | `services/activity_details.py` | `load_activity(connection, activity_id) -> Activity` |

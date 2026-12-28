@@ -7,11 +7,11 @@ MISSING = "—"
 
 
 def number(value: float | None, language: str, decimals: int = 0) -> str:
-    """3840.5 is '3.840,5' in pt-BR and '3,840.5' in English."""
+    """3840.5 is '3.840,5' in pt-BR and Spanish and '3,840.5' in English."""
     if value is None:
         return MISSING
     text = f"{value:,.{decimals}f}"
-    if language == "pt-BR":
+    if language != "en":
         return text.translate(str.maketrans(",.", ".,"))
     return text
 
@@ -29,8 +29,8 @@ def duration(seconds: float | None) -> str:
 
 
 def short_date(day: date, language: str) -> str:
-    return f"{day:%d/%m}" if language == "pt-BR" else f"{day:%b %d}"
+    return f"{day:%b %d}" if language == "en" else f"{day:%d/%m}"
 
 
 def full_date(day: date, language: str) -> str:
-    return f"{day:%d/%m/%Y}" if language == "pt-BR" else day.isoformat()
+    return day.isoformat() if language == "en" else f"{day:%d/%m/%Y}"

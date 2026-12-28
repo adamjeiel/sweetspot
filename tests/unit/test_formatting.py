@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from sweetspot.ui.formatting import duration, kilometers, number, short_date
+from sweetspot.ui.formatting import duration, full_date, kilometers, number, short_date
 
 
 def test_separators_follow_the_language() -> None:
@@ -18,3 +18,9 @@ def test_missing_values_are_not_zero() -> None:
 def test_duration_and_date() -> None:
     assert duration(591_600) == "164h 20m"
     assert short_date(date(2026, 12, 20), "pt-BR") == "20/12"
+
+
+def test_spanish_writes_numbers_and_dates_like_portuguese() -> None:
+    assert number(3840.5, "es", 1) == "3.840,5"
+    assert full_date(date(2026, 12, 27), "es") == "27/12/2026"
+    assert short_date(date(2026, 12, 27), "es") == "27/12"

@@ -52,3 +52,10 @@ def ask_photo(parent: QWidget | None) -> Path | None:
 def ask_folder(parent: QWidget | None, current: str) -> Path | None:
     name = QFileDialog.getExistingDirectory(parent, tr("setup.folder"), current)
     return Path(name) if name else None
+
+
+def ask_workout_to_save(parent: QWidget | None, suggested: str) -> Path | None:
+    name, _ = QFileDialog.getSaveFileName(
+        parent, tr("workouts.export"), str(Path.home() / suggested), "ZWO (*.zwo)"
+    )
+    return Path(name) if name else None

@@ -31,6 +31,12 @@
 | 24 | (2026-12-27) Mapa de calor offline, sem mapa de fundo | Não pedir ao servidor a área de todos os pedais |
 | 25 | (2026-12-27) Mapa vetorial do OpenFreeMap no lugar das imagens do OpenStreetMap | Mapa simples, nítido e nas cores do app, sem dependência nova |
 | 26 | (2026-12-27) Nova interface pelo mockup: favoritos e Dashboard com semana, mês e ano | Uma tela só para os três períodos |
+| 27 | (2026-12-27) Interface também em espanhol | Pedido do autor |
+| 28 | (2026-12-27) FTP, zonas de potência e tela de perfil entram no escopo, guardados em `settings.json` | Base para equipamentos e potência, sem migrar o banco |
+| 29 | (2026-12-28) Bikes e manutenção no banco (migração 0004); vencimentos em lista, sem calendário em grade | Base para a potência e mais simples de ler |
+| 30 | (2026-12-28) Potência estimada calculada ao abrir o pedal, sem gravar; o Dashboard continua só com a medida | Mudar peso ou bike vale na hora, sem recalcular o banco |
+| 31 | (2026-12-28) Modo avançado numa tela fora das abas, calculado ao abrir, só das últimas 6 semanas | Atalho na home, sem migrar o banco e sem ler a biblioteca inteira |
+| 32 | (2026-12-28) Treinos no banco (migração 0005) e exportação `.zwo`; integrações só como contrato | Funciona offline e sem dependência nova |
 
 ## Em avaliação
 

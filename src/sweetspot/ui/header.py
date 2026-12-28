@@ -10,10 +10,11 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushBu
 
 from sweetspot.i18n.translator import tr
 from sweetspot.ui import theme
+from sweetspot.ui.icons import pixmap
 from sweetspot.ui.photo import avatar
 from sweetspot.ui.widgets import label
 
-PAGES = ("dashboard", "library", "details", "import", "settings")
+PAGES = ("dashboard", "library", "details", "import", "bikes", "workouts", "profile", "settings")
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 MARK_SIZE = 34
 PHOTO_SIZE = 34
@@ -60,12 +61,23 @@ class Header(QFrame):
 
     chosen = Signal(int)
     photo_clicked = Signal()
+    sidebar_toggled = Signal()
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("navigation")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16, 9, 16, 9)
+        self.toggle = QPushButton()
+        self.toggle.setObjectName("avatar")
+        self.toggle.setIcon(QIcon(pixmap("sidebar", theme.TEAL_DARK)))
+        self.toggle.setToolTip(tr("header.toggle_sidebar"))
+        self.toggle.setAccessibleName(tr("header.toggle_sidebar"))
+        self.toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.toggle.clicked.connect(self.sidebar_toggled)
+        layout.addWidget(self.toggle)
+        layout.addSpacing(6)
         self.mark = QLabel()
         self.mark.setPixmap(app_mark(self.devicePixelRatioF()))
         self.mark.setAccessibleName(tr("app.name"))

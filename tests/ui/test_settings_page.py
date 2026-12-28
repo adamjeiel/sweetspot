@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Profile, folder, backup, restore and leftovers from the screen."""
+"""Language, folder, backup, restore and leftovers from the screen."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,13 +26,11 @@ def open_window(tmp_path: Path) -> MainWindow:
     return MainWindow(session, tmp_path, datetime(2026, 12, 26).date())
 
 
-def test_saves_the_profile(application: QApplication, tmp_path: Path) -> None:
+def test_saves_the_language(application: QApplication, tmp_path: Path) -> None:
     page = open_window(tmp_path).settings_page
-    page.name.setText("Ana")
     page.language.setCurrentIndex(1)
-    page.save_profile()
-    saved = load_settings(tmp_path)
-    assert (saved.athlete_name, saved.language) == ("Ana", "en")
+    page.save_language()
+    assert load_settings(tmp_path).language == "en"
     assert "abrir o app" in page.message.text()
 
 

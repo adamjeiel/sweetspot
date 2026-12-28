@@ -25,7 +25,7 @@ from sweetspot.services.settings import LANGUAGES, Settings
 from sweetspot.ui.widgets import label
 
 # Each language is written in itself, so anyone can find their own.
-LANGUAGE_NAMES = {"pt-BR": "Português (Brasil)", "en": "English"}
+LANGUAGE_NAMES = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español"}
 
 
 class SetupDialog(QDialog):

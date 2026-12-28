@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Colors and widget styles, following the author's mockup."""
 
+from pathlib import Path
+
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
@@ -19,6 +21,8 @@ LINE = "#e1e6e4"
 MUTED = "#66777a"
 MONO_FAMILIES = ["JetBrains Mono", "Cascadia Mono", "Consolas", "DejaVu Sans Mono"]
 MONO = ", ".join(f'"{family}"' for family in MONO_FAMILIES) + ", monospace"
+
+ASSETS = (Path(__file__).parent / "assets").as_posix()
 
 STYLE = f"""
 QMainWindow, QDialog, QScrollArea, #page {{ background: {BACKGROUND}; }}
@@ -68,6 +72,55 @@ QWidget {{ color: {TEXT}; font-size: 14px; }}
 #muted {{ color: {MUTED}; font-size: 12px; }}
 #good {{ color: {TEAL}; font-size: 12px; }}
 #figure {{ color: {TEAL_DARK}; font-size: 13px; font-family: {MONO}; }}
+QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QLineEdit {{
+    background: white; border: 1px solid {LINE}; border-radius: 6px; padding: 5px 9px;
+    min-height: 20px; selection-background-color: {TEAL};
+}}
+QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus {{ border-color: {TEAL}; }}
+QSpinBox, QDoubleSpinBox, QDateEdit {{ padding-right: 22px; font-family: {MONO}; }}
+QSpinBox::up-button, QDoubleSpinBox::up-button, QDateEdit::up-button {{
+    subcontrol-origin: border; subcontrol-position: top right; width: 20px; border: none;
+}}
+QSpinBox::down-button, QDoubleSpinBox::down-button, QDateEdit::down-button {{
+    subcontrol-origin: border; subcontrol-position: bottom right; width: 20px; border: none;
+}}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QDateEdit::up-arrow {{
+    image: url("{ASSETS}/chevron-up.svg"); width: 10px; height: 10px;
+}}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QDateEdit::down-arrow {{
+    image: url("{ASSETS}/chevron-down.svg"); width: 10px; height: 10px;
+}}
+QComboBox {{ padding-right: 26px; }}
+QComboBox::drop-down {{ border: none; width: 24px; }}
+QComboBox::down-arrow {{ image: url("{ASSETS}/chevron-down.svg"); width: 10px; height: 10px; }}
+QComboBox QAbstractItemView {{ background: white; border: 1px solid {LINE}; outline: none; }}
+QCheckBox::indicator {{
+    width: 15px; height: 15px; border: 1px solid #b9c6c4; border-radius: 4px; background: white;
+}}
+QCheckBox::indicator:checked {{
+    background: {TEAL}; border-color: {TEAL}; image: url("{ASSETS}/check.svg");
+}}
+QCheckBox:focus {{ color: {TEAL_DARK}; }}
+#panel {{ background: white; border: 1px solid {LINE}; border-radius: 10px; }}
+#panelHead {{ border-bottom: 1px solid {LINE}; }}
+#panelTitle {{ color: {TEXT}; font-size: 14px; font-weight: bold; }}
+#note {{ color: {MUTED}; font-size: 11px; font-family: {MONO}; }}
+#section2 {{ color: {TEAL}; font-size: 11px; font-weight: bold; font-family: {MONO}; }}
+#fieldName {{ color: #4b5b5e; font-size: 12px; }}
+#capsName {{ color: {MUTED}; font-size: 11px; font-family: {MONO}; }}
+#tile {{ background: white; border: 1px solid {LINE}; border-radius: 9px; }}
+#tileGold {{ background: #fdf6ea; border: 1px solid #f2d6a8; border-radius: 9px; }}
+#tileValue {{ color: {TEXT}; font-size: 20px; font-weight: bold; font-family: {MONO}; }}
+#tileSmall {{ color: {TEXT}; font-size: 17px; font-weight: bold; font-family: {MONO}; }}
+#tileGold QLabel#metricTitle, #tileGold QLabel#tileSmall {{ color: {ORANGE_TEXT}; }}
+#ftpBox {{
+    font-size: 20px; font-weight: bold; color: {TEAL_DARK}; border: none;
+    background: transparent; padding: 0 20px 0 0;
+}}
+#line {{ background: {LINE}; max-height: 1px; min-height: 1px; }}
+#vline {{ background: {LINE}; max-width: 1px; min-width: 1px; }}
+#watts {{ color: {MUTED}; font-size: 12px; font-family: {MONO}; }}
+#wattsHard {{ color: {ORANGE_TEXT}; font-size: 12px; font-weight: bold; font-family: {MONO}; }}
 QPushButton {{
     background: white;
     border: 1px solid {LINE};
@@ -79,8 +132,12 @@ QPushButton:focus {{ border-color: {TEAL}; background: #eef6f5; }}
 QPushButton:disabled {{ color: #9bb0ae; }}
 QPushButton#primary {{ background: {TEAL}; border-color: {TEAL}; color: white; }}
 QPushButton#primary:focus {{ border-color: {TEAL_DARK}; background: {TEAL_DARK}; }}
+QPushButton#accent {{ background: {ORANGE}; border-color: {ORANGE}; color: white; }}
+QPushButton#accent:hover, QPushButton#accent:focus {{ background: {ORANGE_TEXT}; }}
+QPushButton#danger {{ color: #b42318; }}
+QPushButton#star {{ color: {ORANGE}; font-size: 15px; padding: 2px 9px; }}
 QPushButton#primary:disabled {{ background: #b7d3d0; border-color: #b7d3d0; color: white; }}
-QLineEdit, QPlainTextEdit {{
+QPlainTextEdit {{
     background: white;
     border: 1px solid {LINE};
     border-radius: 5px;

@@ -43,7 +43,14 @@ ALTER TABLE activity ADD COLUMN hr_seconds TEXT;  -- JSON: {"150": 42.0}
 ALTER TABLE activity ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
 ```
 
-Antes de aplicar, o app guarda o banco antigo em `library-before-v2.db`.
+Antes de migrar, o app guarda o banco antigo em `library-before-vN.db`.
+
+## Migração `0004_equipment.sql`
+
+- `bike`: especificações de cada bike; `is_default` marca a padrão.
+- `maintenance`: tarefas de uma bike (`bike_id`), com `every_km`, `every_days` e `last_done`.
+- `activity.bike_id`: bike do pedal, ou `NULL`. A limpeza ao excluir é feita pelo app, em uma
+  transação.
 
 ## Para quem está aprendendo
 

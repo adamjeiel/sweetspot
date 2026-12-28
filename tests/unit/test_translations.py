@@ -12,5 +12,5 @@ def test_languages_have_the_same_keys() -> None:
         path.stem: set(json.loads(path.read_text(encoding="utf-8")))
         for path in LOCALES.glob("*.json")
     }
-    assert set(keys) == {"pt-BR", "en"}
-    assert keys["pt-BR"] == keys["en"]
+    assert set(keys) == {"pt-BR", "en", "es"}
+    assert keys["pt-BR"] == keys["en"] == keys["es"]

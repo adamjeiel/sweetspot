@@ -26,7 +26,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sweetspot = ["i18n/locales/*.json", "database/migrations/*.sql", "ui/assets/*.png"]
+sweetspot = ["i18n/locales/*.json", "database/migrations/*.sql", "ui/assets/*.png", "ui/assets/*.svg"]
 
 [tool.ruff]
 line-length = 100

@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -16,25 +17,31 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QVBoxLayout,
+    QWidget,
 )
 
 from sweetspot.core.activity import Activity
 from sweetspot.core.basemap import MapData
+from sweetspot.core.equipment import Bike
 from sweetspot.core.errors import ActivityNotFoundError, SweetspotError
 from sweetspot.core.mercator import project, tiles_for, view_box
 from sweetspot.core.sample import Sample
 from sweetspot.core.totals import local_date
-from sweetspot.core.zones import zone_seconds
+from sweetspot.core.zones import ZONE_LIMITS, zone_seconds
 from sweetspot.i18n.translator import tr
 from sweetspot.services.activity_details import load_activity, load_series
 from sweetspot.services.edit_activity import mark_favorite
+from sweetspot.services.equipment import list_bikes, set_activity_bike
+from sweetspot.services.power import RidePower, bike_of, ride_power
+from sweetspot.services.settings import Settings
 from sweetspot.ui.charts import MAP_ASPECT, Canvas, line_chart, track_chart
 from sweetspot.ui.formatting import duration, full_date, kilometers, number
 from sweetspot.ui.hover import RouteHover
+from sweetspot.ui.kit import Panel, Tile, line_label, separator
 from sweetspot.ui.map_layer import fetch_in_background, paint_map
 from sweetspot.ui.periods import GridBackground, zone_range
 from sweetspot.ui.theme import ZONE_COLORS
-from sweetspot.ui.widgets import Card, ShareBar, label
+from sweetspot.ui.widgets import ShareBar, label
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +52,7 @@ CHARTS = (
     ("altitude_m", "altitude", "m", 0),
     ("speed_kmh", "speed", "km/h", 1),
     ("heart_rate_bpm", "heart_rate", "bpm", 0),
+    ("power_w", "power", "W", 0),
 )
 
 
@@ -73,43 +81,88 @@ class DetailsPage(QScrollArea):
         self.library = library
         self.language = language
         self.activity_id: int | None = None
-        self.cards: dict[str, Card] = {}
+        self.cards: dict[str, Tile] = {}
         self.charts: list[str] = []
         self.max_hr: int | None = None
+        self.athlete: Settings | None = None
+        self.hr_limits: tuple[int, ...] = ZONE_LIMITS
         self.hover: RouteHover | None = None
         self.zones: list[ShareBar] = []
+        self.drawn: tuple[object, ...] | None = None  # what the page was built from
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.refresh()
 
     def show_activity(self, activity_id: int) -> None:
         self.activity_id = activity_id
+        self.drawn = None  # opened on purpose: build again, which also retries the map
         self.refresh()
 
     def refresh(self) -> None:
-        """Rebuild the page, which also covers edits and deletion."""
+        """Rebuild after an edit or deletion; do nothing if what is shown is the same."""
+        activity = self._load()
+        bikes = tuple((b.id, self._bike_text(b)) for b in list_bikes(self.connection))
+        bike = None if activity is None else bike_of(self.connection, activity)
+        state = (
+            activity, bikes, bike, self.athlete, self.library, self.max_hr, self.map_url,
+        )  # fmt: skip
+        if state == self.drawn:
+            return
+        self.drawn = state
+        self._release_figures()
         page = GridBackground()
         page.setObjectName("page")
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
+        layout.setContentsMargins(24, 20, 24, 24)
+        layout.setSpacing(12)
         self.cards, self.charts, self.zones = {}, [], []
+        self.power_zones: list[ShareBar] = []
         self.hover = None
         self.pending_map = None
         self.map_canvas = None
         self.drawing += 1
-        layout.addWidget(label(tr("details.kicker"), "kicker"))
-        activity = self._load()
         if activity is None:
             layout.addWidget(label(tr("details.none"), "muted"))
         else:
             self._add_header(layout, activity)
-            self._add_cards(layout, activity)
-            self._add_zones(layout, activity)
-            self._add_drawings(layout, activity)
+            self._add_bike(layout, activity, bikes)
+            self._add_contents(layout, activity, bike)
         layout.addStretch()
         self.setWidget(page)
         self._request_map()
+
+    def _bike_text(self, bike: Bike) -> str:
+        if not bike.weight_kg:
+            return bike.name
+        return f"{bike.name} ({number(bike.weight_kg, self.language, 1)} kg)"
+
+    def _add_contents(self, layout: QVBoxLayout, activity: Activity, bike: Bike | None) -> None:
+        """Numbers, zones and drawings. The stored numbers show even without the file."""
+        self.power: RidePower | None = None
+        try:
+            segments = load_series(self.connection, self.library, activity.id or 0)
+        except SweetspotError as error:
+            self._add_cards(layout, activity)
+            self._add_training_zones(layout, activity)
+            layout.addWidget(label(tr(error.message_key, **error.params)))
+            self.drawn = None  # the file may come back
+            return
+        if self.athlete is not None:
+            self.power = ride_power(segments, activity, bike, self.athlete)
+            segments = self.power.segments
+        self._add_cards(layout, activity)
+        self._add_power_note(layout)
+        self.hover = RouteHover(segments, self.language)
+        self._add_route(layout, activity, segments)
+        self._add_training_zones(layout, activity)
+        self._add_drawings(layout, segments)
+
+    def _release_figures(self) -> None:
+        """Free the old drawings now, without waiting for the garbage collector."""
+        old = self.widget()
+        if old is not None:
+            for canvas in old.findChildren(Canvas):
+                canvas.figure.clear()
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt name)
         super().showEvent(event)
@@ -149,22 +202,53 @@ class DetailsPage(QScrollArea):
             return None
 
     def _add_header(self, layout: QVBoxLayout, activity: Activity) -> None:
-        self.title = label(activity.title, "title")
-        self.favorite = QPushButton(
-            tr("favorites.marked" if activity.favorite else "favorites.mark")
-        )
+        self.title = line_label(activity.title, "title")
+        self.favorite = QPushButton("★" if activity.favorite else "☆")
+        tip = tr("favorites.marked" if activity.favorite else "favorites.mark")
+        self.favorite.setToolTip(tip)
+        self.favorite.setAccessibleName(tip)
+        self.favorite.setObjectName("star")
         self.favorite.clicked.connect(lambda: self._toggle_favorite(activity))
-        row = QHBoxLayout()
-        row.addWidget(self.title, 1)
-        row.addWidget(self.favorite, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addLayout(row)
         day = full_date(local_date(activity), self.language)
-        layout.addWidget(label(f"{day} · {tr(f'modality.{activity.modality}')}", "muted"))
+        self.subtitle = line_label(f"{day} · {tr(f'modality.{activity.modality}')}", "note")
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(self.title)
+        row.addWidget(self.favorite)
+        row.addWidget(self.subtitle)
+        row.addStretch()
+        layout.addLayout(row)
         if activity.notes:
-            layout.addWidget(label(activity.notes))
-        rule = QFrame()
-        rule.setObjectName("rule")
-        layout.addWidget(rule)
+            layout.addWidget(label(activity.notes, "muted"))
+
+    def _add_bike(
+        self,
+        layout: QVBoxLayout,
+        activity: Activity,
+        bikes: tuple[tuple[int | None, str], ...],
+    ) -> None:
+        self.bike_picker: QComboBox | None = None
+        if not bikes:
+            return
+        picker = QComboBox()
+        picker.setAccessibleName(tr("details.bike"))
+        picker.setMinimumWidth(180)
+        picker.addItem(tr("details.no_bike"), None)
+        for bike_id, name in bikes:
+            picker.addItem(name, bike_id)
+        picker.setCurrentIndex(max(picker.findData(activity.bike_id), 0))
+        picker.activated.connect(lambda _: self._change_bike(activity, picker.currentData()))
+        self.bike_picker = picker
+        row = QHBoxLayout()
+        row.addWidget(line_label(tr("details.bike").upper(), "capsName"))
+        row.addWidget(picker)
+        row.addStretch()
+        layout.addLayout(row)
+
+    def _change_bike(self, activity: Activity, bike_id: int | None) -> None:
+        set_activity_bike(self.connection, activity.id or 0, bike_id)
+        # Later, as with the favorite: the picker would be destroyed while in use.
+        QTimer.singleShot(0, self.on_changed)
 
     def _toggle_favorite(self, activity: Activity) -> None:
         try:
@@ -199,49 +283,115 @@ class DetailsPage(QScrollArea):
 
     def _add_cards(self, layout: QVBoxLayout, activity: Activity) -> None:
         grid = QGridLayout()
-        grid.setSpacing(12)
-        for index, (key, text) in enumerate(self._values(activity)):
-            card = Card(tr(f"details.{key}"))
+        grid.setSpacing(8)
+        values = self._values(activity)
+        power = self.power
+        estimated = power is not None and power.estimated
+        if power is not None and estimated:
+            values.append(("est_power", f"~{number(power.average_w, self.language)} W"))
+        per_row = max(CARDS_PER_ROW, (len(values) + 1) // 2)  # always two rows at most
+        for index, (key, text) in enumerate(values):
+            card = Tile(tr(f"details.{key}"), gold=key == "est_power", small=True)
             value, _, unit = (
                 text.rpartition(" ") if " " in text and key not in TIMES else (text, "", "")
             )
             card.show_value(value, unit)
-            card.note.hide()
             self.cards[key] = card
-            grid.addWidget(card, index // CARDS_PER_ROW, index % CARDS_PER_ROW)
+            grid.addWidget(card, index // per_row, index % per_row)
         layout.addLayout(grid)
+        if power is not None and estimated:
+            # The assumptions stay one hover away; the header shows the mass used.
+            bike = power.bike_name or tr("power.usual_bike")
+            mass = number(power.mass_kg, self.language, 1)
+            self.cards["est_power"].setToolTip(tr("power.note", mass=mass, bike=bike))
+            total = tr("details.total_mass", mass=mass)
+            self.subtitle.setText(f"{self.subtitle.text()} · {total}")
 
-    def _add_zones(self, layout: QVBoxLayout, activity: Activity) -> None:
-        if not activity.hr_seconds or self.max_hr is None:
+    def _add_power_note(self, layout: QVBoxLayout) -> None:
+        if self.power is not None and self.power.missing:
+            layout.addWidget(label(tr(f"power.no_{self.power.missing}"), "muted"))
+
+    def _add_training_zones(self, layout: QVBoxLayout, activity: Activity) -> None:
+        """Power and heart rate side by side; either may be missing."""
+        power, athlete = self.power, self.athlete
+        columns: list[QWidget] = []
+        notes: list[str] = []
+        if power is not None and athlete is not None and athlete.ftp_w and power.seconds:
+            limits = athlete.power_zone_limits
+            spent = zone_seconds(power.seconds, athlete.ftp_w, limits)
+            names = [
+                zone_range(n, athlete.ftp_w, limits, "power_zone") for n in range(1, len(spent) + 1)
+            ]
+            title = "details.est_power_zones" if power.estimated else "details.power_zones"
+            columns.append(self._zone_column(tr(title), names, spent, self.power_zones))
+            notes.append(f"FTP {athlete.ftp_w} W")
+        if activity.hr_seconds and self.max_hr is not None:
+            spent = zone_seconds(activity.hr_seconds, self.max_hr, self.hr_limits)
+            names = [zone_range(n, self.max_hr, self.hr_limits) for n in range(1, len(spent) + 1)]
+            columns.append(self._zone_column(tr("details.zones"), names, spent, self.zones))
+            notes.append(f"{tr('settings.max_hr')} {self.max_hr} bpm")
+        if not columns:
             return
-        box = QFrame()
-        box.setObjectName("card")
-        inside = QVBoxLayout(box)
-        inside.addWidget(label(tr("details.zones"), "cardTitle"))
-        spent = zone_seconds(activity.hr_seconds, self.max_hr)
+        panel = Panel(tr("details.training_zones"), " · ".join(notes))
+        row = QHBoxLayout()
+        row.setSpacing(14)
+        for index, column in enumerate(columns):
+            if index:
+                row.addWidget(separator("vline"))
+            row.addWidget(column, 1, Qt.AlignmentFlag.AlignTop)
+        panel.body.addLayout(row)
+        layout.addWidget(panel)
+
+    def _zone_column(
+        self, title: str, ranges: list[str], spent: list[float], bars: list[ShareBar]
+    ) -> QWidget:
+        holder = QWidget()
+        inside = QVBoxLayout(holder)
+        inside.setContentsMargins(0, 0, 0, 0)
+        inside.setSpacing(3)
+        inside.addWidget(label(title.upper(), "section2"))
         for index, seconds in enumerate(spent):
-            name = f"Z{index + 1} · {zone_range(index + 1, self.max_hr)}"
-            bar = ShareBar(name, ZONE_COLORS[index])
+            # Seven power zones share the five colors; the hardest ones stay orange.
+            color = ZONE_COLORS[min(index, len(ZONE_COLORS) - 1)]
+            bar = ShareBar(f"Z{index + 1} · {ranges[index]}", color)
+            bar.bar.setFixedHeight(6)
             share = seconds / sum(spent)
-            bar.show_share(f"{duration(seconds)} ({round(share * 100)}%)", share)
+            bar.show_share(f"{duration(seconds)}  {round(share * 100)}%", share)
             inside.addWidget(bar)
-            self.zones.append(bar)
-        layout.addWidget(box)
+            bars.append(bar)
+        return holder
 
-    def _add_drawings(self, layout: QVBoxLayout, activity: Activity) -> None:
-        try:
-            segments = load_series(self.connection, self.library, activity.id or 0)
-        except SweetspotError as error:
-            layout.addWidget(label(tr(error.message_key, **error.params)))
-            return
-        self.hover = RouteHover(segments, self.language)
+    def _add_route(
+        self, layout: QVBoxLayout, activity: Activity, segments: list[list[Sample]]
+    ) -> None:
         track = track_chart(segments, tr("details.track"), self.map_url is not None)
-        if track is not None:
-            self.hover.add_track(track)
-            self._add_canvas(layout, "track", track)
-            self._prepare_map(segments, track)
-            layout.addWidget(self._map_note())
+        if track is None or self.hover is None:
+            return
+        self.hover.add_track(track)
+        state = "details.map_online" if self.map_url else "details.map_offline"
+        panel = Panel(tr("details.track"))
+        panel.note.setObjectName("chip")
+        panel.note.setText(tr(state))
+        panel.body.setContentsMargins(6, 6, 6, 8)
+        panel.body.addWidget(track)
+        footer = QHBoxLayout()
+        if self.map_url is None:
+            footer.addWidget(label(tr("map.off"), "muted"), 1)
+        else:
+            footer.addWidget(self._map_note(), 1)
+        summary = f"{kilometers(activity.distance_m, self.language)} km · "
+        footer.addWidget(line_label(summary + activity.source_format.upper(), "chip"))
+        panel.body.addLayout(footer)
+        layout.addWidget(panel)
+        self.charts.append("track")
+        self._prepare_map(segments, track)
+
+    def _add_drawings(self, layout: QVBoxLayout, segments: list[list[Sample]]) -> None:
+        if self.hover is None:
+            return
         for field, key, unit, decimals in CHARTS:
+            if key == "power" and self.power is not None and self.power.estimated:
+                key = "est_power"
             canvas = line_chart(segments, field, tr(f"details.{key}"), unit)
             if canvas is not None:
                 self.hover.add_chart(canvas, field, unit, decimals)
@@ -250,8 +400,7 @@ class DetailsPage(QScrollArea):
             layout.addWidget(label(tr("details.hover_help"), "muted"))
 
     def _map_note(self) -> QLabel:
-        if self.map_url is None:
-            return label(tr("map.off"), "muted")
+        """Who the map data comes from."""
         # Fixed text of our own, so reading it as HTML is safe.
         links = (
             ("https://openfreemap.org", "OpenFreeMap"),
@@ -260,7 +409,6 @@ class DetailsPage(QScrollArea):
         )
         note = QLabel(" · ".join(f'<a href="{url}">{text}</a>' for url, text in links))
         note.setOpenExternalLinks(True)
-        note.setAlignment(Qt.AlignmentFlag.AlignRight)
         return note
 
     def _add_canvas(self, layout: QVBoxLayout, key: str, canvas: Canvas) -> None:

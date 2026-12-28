@@ -2,8 +2,19 @@
 
 ## Entra
 
-- Desktop Windows e Linux (PySide6, Qt Widgets), em `pt-BR` e `en`.
-- Configuração inicial e um perfil de atleta (nome e foto opcionais).
+- Desktop Windows e Linux (PySide6, Qt Widgets), em `pt-BR`, `en` e `es`.
+- Configuração inicial e um perfil de atleta: nome, foto, peso, altura, FTP, FC máxima, limites das
+  zonas e métricas mostradas no Dashboard, todos opcionais.
+- Relação peso-potência (W/kg) no Perfil, a partir do FTP e do peso salvos.
+- Zonas de potência calculadas a partir do FTP, com o tempo em cada uma nos Detalhes.
+- Potência nos Detalhes: a do medidor, ou uma estimativa identificada como tal, que pode ser
+  desligada no perfil.
+- Modo avançado, aberto pelo Dashboard: carga por semana (TSS), melhores potências, potência
+  normalizada e IF das últimas 6 semanas.
+- Treinos prontos e personalizáveis, com alvos em % do FTP, exportados em `.zwo`.
+- Contratos das integrações futuras (ciclocomputador, FIT, Strava, Garmin), só no papel.
+- Bikes com especificações (quadro, guidão, pneu, peso), uma bike padrão e a bike de cada pedal.
+- Manutenção por distância ou dias, numa lista com o que falta e o que venceu.
 - Importação manual de `.GPX` e `.FIT`, individual e em lote, com cópia para a pasta gerenciada.
 - Ciclismo ao ar livre: estrada, gravel e XC.
 - Duplicidade confirmada (hash) e possível (semelhança).
@@ -26,9 +37,11 @@
 ## Não entra
 
 - Rolo/indoor, atividades virtuais e outros esportes (rejeitados quando identificáveis).
-- FTP, zonas de potência e métricas avançadas.
+- Forma e fadiga (CTL/ATL) e outras métricas além das do modo avançado e do W/kg; vento e vácuo na
+  estimativa de potência.
 - Edição de GPX ou FIT, calendário avançado, personalização profunda.
-- Integrações externas (incluindo Strava) e planejamento de treino.
+- Integrações com rede ou login (Strava, Garmin), envio direto a ciclocomputador e planos de treino
+  com calendário.
 
 ## Critérios de conclusão
 

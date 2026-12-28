@@ -46,13 +46,26 @@ def _number(text: str | None, low: float, high: float) -> float | None:
     return value if math.isfinite(value) and low <= value <= high else None
 
 
-def _sensor(point: ET.Element, tag: str, high: int, low: int = 0) -> int | None:
-    value = _number(point.findtext(f".//{{*}}{tag}"), low, high)
+def _texts(point: ET.Element) -> tuple[dict[str, str], dict[str, str]]:
+    """Text of the direct children and of everything inside, by name without namespace.
+
+    One pass per point: searching once for each field made opening a long ride slow.
+    """
+    direct: dict[str, str] = {}
+    for child in point:
+        direct.setdefault(child.tag.rpartition("}")[2], child.text or "")
+    anywhere: dict[str, str] = {}
+    for node in point.iter():
+        anywhere.setdefault(node.tag.rpartition("}")[2], node.text or "")
+    return direct, anywhere
+
+
+def _sensor(text: str | None, high: int, low: int = 0) -> int | None:
+    value = _number(text, low, high)
     return None if value is None else round(value)
 
 
-def _time(point: ET.Element) -> datetime:
-    text = point.findtext("{*}time")
+def _time(text: str | None) -> datetime:
     try:
         moment = datetime.fromisoformat(text or "")
     except ValueError as exc:
@@ -62,7 +75,9 @@ def _time(point: ET.Element) -> datetime:
     return moment.astimezone(UTC)
 
 
-def _sample(point: ET.Element, offset_s: float) -> Sample:
+def _sample(
+    point: ET.Element, offset_s: float, direct: dict[str, str], anywhere: dict[str, str]
+) -> Sample:
     """Build one sample. A bad position rejects the file; a bad sensor value is dropped."""
     latitude = _number(point.get("lat"), -90, 90)
     longitude = _number(point.get("lon"), -180, 180)
@@ -72,10 +87,10 @@ def _sample(point: ET.Element, offset_s: float) -> Sample:
         offset_s=offset_s,
         latitude_deg=latitude,
         longitude_deg=longitude,
-        altitude_m=_number(point.findtext("{*}ele"), -500, 9000),
-        heart_rate_bpm=_sensor(point, "hr", 250, low=1),  # 0 is a lost signal
-        power_w=_sensor(point, "power", 3000),
-        cadence_rpm=_sensor(point, "cad", 250),
+        altitude_m=_number(direct.get("ele"), -500, 9000),
+        heart_rate_bpm=_sensor(anywhere.get("hr"), 250, low=1),  # 0 is a lost signal
+        power_w=_sensor(anywhere.get("power"), 3000),
+        cadence_rpm=_sensor(anywhere.get("cad"), 250),
     )
 
 
@@ -87,13 +102,14 @@ def _segments(track: ET.Element) -> tuple[datetime, list[list[Sample]]]:
     for segment in track.findall("{*}trkseg"):
         samples = []
         for point in segment.findall("{*}trkpt"):
-            moment = _time(point)
+            direct, anywhere = _texts(point)
+            moment = _time(direct.get("time"))
             start = start or moment
             offset = (moment - start).total_seconds()
             if offset < previous:
                 raise ImportRejectedError("import.error_time_order")
             previous = offset
-            samples.append(_sample(point, offset))
+            samples.append(_sample(point, offset, direct, anywhere))
         if samples:
             segments.append(samples)
     if start is None or sum(map(len, segments)) < 2:

@@ -61,3 +61,11 @@ class LibraryFolderError(SweetspotError):
 
 class MapDataError(SweetspotError):
     """A downloaded map tile could not be read."""
+
+
+class InvalidEquipmentError(SweetspotError):
+    """A bike or maintenance value that makes no sense."""
+
+
+class InvalidWorkoutError(SweetspotError):
+    """A workout without a name or with impossible blocks."""

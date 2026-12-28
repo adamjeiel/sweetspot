@@ -29,7 +29,7 @@ def test_choose_then_remove(
     assert picture.save(str(source))
     original = source.read_bytes()
     window = open_window(tmp_path)
-    page = window.settings_page
+    page = window.profile_page
     page.name.setText("typing")
     monkeypatch.setattr(dialogs, "ask_photo", lambda *_: source)
     page.choose_photo()
@@ -48,14 +48,14 @@ def test_bad_file_changes_nothing(
 ) -> None:
     source = tmp_path / "broken.png"
     source.write_bytes(b"not a picture")
-    page = open_window(tmp_path).settings_page
+    page = open_window(tmp_path).profile_page
     monkeypatch.setattr(dialogs, "ask_photo", lambda *_: source)
     page.choose_photo()
     assert load_settings(tmp_path).athlete_photo == ""
     assert "PNG" in page.message.text()
 
 
-def test_clicking_the_photo_opens_settings(application: QApplication, tmp_path: Path) -> None:
+def test_clicking_the_photo_opens_the_profile(application: QApplication, tmp_path: Path) -> None:
     window = open_window(tmp_path)
     window.header.photo.click()
-    assert window.stack.currentWidget() is window.settings_page
+    assert window.stack.currentWidget() is window.profile_page

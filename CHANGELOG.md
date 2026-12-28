@@ -2,11 +2,19 @@
 
 ## Unreleased
 
+- Spanish added to the interface.
 - New interface: tabs on top, favorite rides, and one dashboard for week, month or year with
   trends, comparison and volume bars. The Year screen was merged into it.
 - Optional simplified map under the route, in the app colors, off by default (OpenFreeMap).
 - Heat map of your routes in the sidebar, offline.
 - Daily consistency grid for the last 14 weeks. The athlete card left the sidebar.
+- Faster: pointing at the route or charts, and opening or updating a ride.
+- Profile tab: weight, height, FTP, heart rate and power zones, and which dashboard cards to show.
+- Bikes tab: specs, a default bike, the bike of each ride and maintenance due by km or days.
+- Ride details: estimated power (when there is no meter), power chart and time in power zones.
+- Advanced mode on the Dashboard: weekly training load, best efforts and normalized power.
+- Workouts tab: ready-made and personal workouts, with `.zwo` export.
+- Bikes, Workouts, Profile and Details have a new layout; the sidebar can be hidden.
 
 ## 0.1.0 (2026-12-27)
 

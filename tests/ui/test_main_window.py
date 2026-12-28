@@ -57,7 +57,7 @@ def test_typed_maximum_heart_rate_changes_the_zone(
     window = MainWindow(session, tmp_path, TODAY)
     zone = window.dashboard.stats.cards["zone"].value
     assert zone.text() == "Z5"  # estimated maximum is 150
-    window.settings_page.max_hr.setValue(200)
-    window.settings_page.save_heart_rate()
+    window.profile_page.max_hr.setValue(200)
+    window.profile_page.save()
     assert zone.text() == "Z3"
     assert load_settings(tmp_path).max_heart_rate_bpm == 200

@@ -4,14 +4,16 @@
 from collections.abc import Sequence
 from math import isnan, nan
 
+from matplotlib.axes import Axes
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6.QtGui import QWheelEvent
 
 from sweetspot.core.mercator import project, view_box
 from sweetspot.core.sample import Sample
+from sweetspot.i18n.translator import tr
 from sweetspot.ui.plot_data import chart_points, track_points
-from sweetspot.ui.theme import TEAL
+from sweetspot.ui.theme import LINE, ORANGE, TEAL, TEAL_DARK
 
 # Width over height of the route drawing, used to choose which tiles to ask for.
 MAP_ASPECT = 2.2
@@ -48,6 +50,19 @@ def line_chart(
     return canvas
 
 
+def _mark_ends(axes: Axes, points: Sequence[tuple[float, float]]) -> None:
+    """Where the ride started and finished."""
+    for (x, y), key, color in (
+        (points[0], "details.start", TEAL_DARK),
+        (points[-1], "details.finish", ORANGE),
+    ):
+        axes.scatter([x], [y], s=60, color=color, edgecolors="white", linewidths=2, zorder=5)
+        axes.annotate(
+            tr(key).upper(), (x, y), xytext=(0, -15), textcoords="offset points",
+            ha="center", fontsize=8, fontweight="bold", color=color, zorder=5,
+        )  # fmt: skip
+
+
 def track_chart(
     segments: Sequence[Sequence[Sample]], title: str, with_map: bool = False
 ) -> Canvas | None:
@@ -61,7 +76,8 @@ def track_chart(
     known = [(x, y) for x, y in points if not isnan(x)]
     if not known:
         return None
-    canvas = Canvas(460 if with_map else 360)
+    canvas = Canvas(320)
+    canvas.setFixedHeight(320)  # the figure's own default is too tall here
     canvas.setAccessibleName(title)
     axes = canvas.figure.add_subplot()
     if with_map:  # a white edge keeps the line readable over roads and forests
@@ -71,6 +87,12 @@ def track_chart(
     axes.set_xlim(left, right, auto=None)
     axes.set_ylim(bottom, top, auto=None)  # y grows to the south
     axes.set_aspect("equal", adjustable="datalim")
-    axes.set_title(title, loc="left", fontsize=10)
-    axes.set_axis_off()
+    _mark_ends(axes, known)
+    if with_map:
+        axes.set_axis_off()
+    else:  # a plain grid stands in for the map
+        axes.set_axis_on()
+        axes.grid(True, color=LINE, linewidth=0.8)
+        axes.tick_params(length=0, labelbottom=False, labelleft=False)
+        axes.spines[:].set_visible(False)
     return canvas

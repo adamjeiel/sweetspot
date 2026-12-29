@@ -14,7 +14,20 @@ from sweetspot.ui.icons import pixmap
 from sweetspot.ui.photo import avatar
 from sweetspot.ui.widgets import label
 
-PAGES = ("dashboard", "library", "details", "import", "bikes", "workouts", "profile", "settings")
+PAGES = (
+    "dashboard",
+    "library",
+    "details",
+    "notebook",
+    "assistant",
+    "import",
+    "bikes",
+    "workouts",
+    "profile",
+    "settings",
+)
+# Import opens from the "+", a ride from the library, and the others from the sidebar.
+NOT_TABS = ("details", "notebook", "assistant", "import", "settings")
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 MARK_SIZE = 34
 PHOTO_SIZE = 34
@@ -29,14 +42,14 @@ def app_mark(ratio: float) -> QPixmap:
     )
     painter = QPainter(drawing)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    painter.fillRect(drawing.rect(), QColor("white"))
+    painter.fillRect(drawing.rect(), QColor("white"))  # on the dark brand square
     painter.end()
     mark = QPixmap(pixels, pixels)
     mark.fill(Qt.GlobalColor.transparent)
     painter = QPainter(mark)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(theme.TEAL_DARK))
+    painter.setBrush(QColor(theme.now.brand))
     painter.drawRoundedRect(mark.rect(), pixels * 0.24, pixels * 0.24)
     painter.drawPixmap((pixels - drawing.width()) // 2, (pixels - drawing.height()) // 2, drawing)
     painter.end()
@@ -70,7 +83,7 @@ class Header(QFrame):
         layout.setContentsMargins(16, 9, 16, 9)
         self.toggle = QPushButton()
         self.toggle.setObjectName("avatar")
-        self.toggle.setIcon(QIcon(pixmap("sidebar", theme.TEAL_DARK)))
+        self.toggle.setIcon(QIcon(pixmap("sidebar", theme.now.title)))
         self.toggle.setToolTip(tr("header.toggle_sidebar"))
         self.toggle.setAccessibleName(tr("header.toggle_sidebar"))
         self.toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -111,14 +124,27 @@ class Header(QFrame):
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
             self.buttons.addButton(button, index)
             inside.addWidget(button)
+        for name in NOT_TABS:
+            self.buttons.button(PAGES.index(name)).hide()
         self.buttons.idClicked.connect(self.select)
         self.buttons.idClicked.connect(self.chosen)
         self.select(0)
         layout.addWidget(box)
 
-    def show_online(self, online: bool) -> None:
-        """Say plainly whether the app may use the network."""
-        self.online.setText("● " + tr("header.online" if online else "header.offline"))
+    def show_mode(self, advanced_on: bool) -> None:
+        """The bar turns dark in the advanced mode, so its icon turns white."""
+        color = "white" if advanced_on else theme.now.title
+        self.toggle.setIcon(QIcon(pixmap("sidebar", color)))
+
+    def show_online(self, map_on: bool, ai_on: bool) -> None:
+        """Say plainly whether the app may use the network, and for what."""
+        if map_on and ai_on:
+            key = "header.both_online"
+        elif map_on:
+            key = "header.online"
+        else:
+            key = "header.ai_online" if ai_on else "header.offline"
+        self.online.setText("● " + tr(key))
 
     def show_athlete(self, photo: str, name: str) -> None:
         self.photo.setIcon(QIcon(avatar(photo, PHOTO_SIZE, self.devicePixelRatioF(), name)))
@@ -130,7 +156,7 @@ class Header(QFrame):
     def select(self, index: int) -> None:
         self.buttons.button(index).setChecked(True)
         for button in self.buttons.buttons():
-            button.setIcon(_dot(theme.ORANGE) if button.isChecked() else QIcon())
+            button.setIcon(_dot(theme.now.accent) if button.isChecked() else QIcon())
             name = tr(f"nav.{PAGES[self.buttons.id(button)]}").replace("&", "&&")
             button.setText(f" {name}" if button.isChecked() else name)
             button.setIconSize(QSize(DOT_SIZE, DOT_SIZE))

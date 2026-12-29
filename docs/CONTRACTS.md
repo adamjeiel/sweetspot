@@ -118,6 +118,18 @@ class Activity:
     processing_version: int
     climbing_time_s: float | None = None
     hr_seconds: dict[int, float] | None = None
+    favorite: bool = False
+    bike_id: int | None = None
+    feeling: int | None = None  # 1 to 5
+    effort: int | None = None  # 1 to 10
+
+
+@dataclass(frozen=True)
+class ActivityImage:
+    id: int | None
+    activity_id: int
+    file_path: str  # relative to the activity folder
+    file_hash: str
 
 
 @dataclass(frozen=True)
@@ -133,7 +145,8 @@ class Sample:
     cadence_rpm: int | None
 ```
 
-O usuário pode editar `title`, `notes` e `modality`, e excluir atividades (com confirmação).
+O usuário pode editar `title`, `notes`, `modality`, `feeling` e `effort`, adicionar e remover fotos
+e excluir atividades (com confirmação).
 
 ## 7. Armazenamento
 
@@ -160,6 +173,18 @@ fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
 - `athlete_photo` em `settings.json`: PNG de 256 x 256 em base64, ou texto vazio. Entra nos backups
   junto com as configurações.
 - O arquivo escolhido não é alterado. Só os pixels são guardados, sem metadados como a posição GPS.
+
+### Fotos das atividades
+
+- Migração 0006: tabela `activity_image` e colunas `activity.feeling` (1 a 5) e `activity.effort`
+  (1 a 10). O texto do caderno é a coluna `notes`.
+- Cópia em JPEG (qualidade 85), lado maior até 2048 px, em `images/` na pasta de atividades:
+  `images/<8 do hash do pedal>_<16 do hash da foto>.jpg`. Só os pixels são guardados, sem EXIF, GPS
+  ou comentários. O arquivo escolhido não é alterado.
+- Até 12 por pedal; a mesma foto duas vezes é guardada uma só.
+- Entram no backup, na restauração e na troca da pasta. Remover a foto ou excluir o pedal manda a
+  cópia para a lixeira. Ao excluir o pedal, uma foto que não puder ir para a lixeira fica na pasta.
+- Versões anteriores do app recusam um banco com a migração 0006.
 
 ### Configurações danificadas
 
@@ -212,11 +237,25 @@ fornece a função `move_to_trash(path) -> bool`, usando `QFile.moveToTrash`.
 - Modelos prontos ficam no código; salvar um modelo cria uma cópia do atleta.
 - Exportação `.zwo` com escrita atômica.
 
+### IA com a chave do usuário
+
+- Primeira integração, em `integrations/gemini.py` (só biblioteca padrão):
+  `ask(key, model, instructions, turns) -> str`, via `POST .../v1beta/models/{model}:generateContent`,
+  chave no cabeçalho `x-goog-api-key`, sem seguir redirecionamentos.
+- `services/assistant.py`: `Selection` (um pedal ou todos, período, campos), `data_text` (texto exato
+  enviado: totais, médias e CSV), `save_config`, `load_config`, `remove_config`, `answer`.
+- Campos possíveis: somente os de `FIELDS`. Nunca posição, fotos, nomes de arquivo ou nome do atleta.
+  Título e notas vêm desmarcados.
+- Chave e modelo em `gemini.json` na pasta de dados (só o dono lê, no Linux), fora de
+  `settings.json`, dos backups e do log. Sem criptografia.
+- Confirmação antes de enviar cada conjunto novo de dados. O histórico fica só na memória e vai
+  junto em cada pergunta; "Nova conversa" o apaga.
+
 ### Integrações futuras (ainda não implementadas)
 
 Regras para qualquer uma: opcional, desligada por padrão, pede confirmação antes de enviar dados,
 o app continua funcionando offline e o arquivo original nunca é alterado. Cada uma precisa de
-aprovação própria antes de criar `integrations/`.
+aprovação própria.
 
 | Integração | Sentido | Contrato |
 |---|---|---|
@@ -310,7 +349,9 @@ Logs em `logs/sweetspot.log` (rotativo). Falha no backup automático avisa, mas 
 | `services/reprocess.py` | `reprocess_library(connection, library) -> int` |
 | `core/zones.py` | `zone_seconds(hr_seconds, max_bpm, limits)`, `main_zone`, `zone_floors`, `valid_limits`, `estimate_max_hr` |
 | `services/backup.py` | `last_backup(data_folder) -> datetime \| None` |
-| `services/first_use.py` | `complete_setup(connection, data_folder, athlete_name, language, library_folder)` |
+| `services/first_use.py` | `complete_setup(connection, data_folder, athlete_name, language, library_folder, **profile)` |
+| `services/images.py` | `add_image`, `remove_image`, `activity_images` |
+| `services/diary.py` | `save_diary(connection, activity_id, notes, feeling, effort)`, `diary_entries` |
 | `services/activity_details.py` | `load_activity(connection, activity_id) -> Activity` |
 | `importers/gpx.py` | `read_gpx(path: Path) -> GpxTrack` |
 | `core/metrics.py` | `compute_metrics(segments: Sequence[Segment]) -> Metrics` |
@@ -322,3 +363,6 @@ Logs em `logs/sweetspot.log` (rotativo). Falha no backup automático avisa, mas 
 `GpxTrack`: `title`, `activity_type`, `start_time_utc`, `segments` (listas de `Sample`).
 No leitor, `distance_m` e `speed_kmh` de cada `Sample` ficam `None`; `load_series` os preenche.
 A distância recomeça em zero em cada segmento, e a velocidade usa a mesma janela da velocidade máxima.
+- `advanced_mode` (padrão `false`) em `settings.json`: liga o visual colorido e a tela de análise.
+- `theme` (`default`, `eink`, `gruvbox` ou `catppuccin`) e `dark_mode` (padrão `false`) em
+  `settings.json`.

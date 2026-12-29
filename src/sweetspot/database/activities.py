@@ -77,6 +77,20 @@ def update_details(
         raise ActivityNotFoundError("activity.error_not_found")
 
 
+def update_diary(
+    connection: sqlite3.Connection,
+    activity_id: int,
+    notes: str,
+    feeling: int | None,
+    effort: int | None,
+) -> None:
+    query = "UPDATE activity SET notes = ?, feeling = ?, effort = ? WHERE id = ?"
+    with connection:
+        cursor = connection.execute(query, (notes, feeling, effort, activity_id))
+    if cursor.rowcount == 0:
+        raise ActivityNotFoundError("activity.error_not_found")
+
+
 def update_processed(
     connection: sqlite3.Connection,
     activity_id: int,

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Everything about one activity: numbers, route and charts."""
+"""Everything about one activity: numbers, route, charts, notebook and pictures."""
 
 import logging
 import sqlite3
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -32,15 +33,18 @@ from sweetspot.i18n.translator import tr
 from sweetspot.services.activity_details import load_activity, load_series
 from sweetspot.services.edit_activity import mark_favorite
 from sweetspot.services.equipment import list_bikes, set_activity_bike
+from sweetspot.services.images import activity_images
+from sweetspot.services.performance import ride_numbers
 from sweetspot.services.power import RidePower, bike_of, ride_power
 from sweetspot.services.settings import Settings
+from sweetspot.ui import advanced
 from sweetspot.ui.charts import MAP_ASPECT, Canvas, line_chart, track_chart
+from sweetspot.ui.diary import DiaryPanel, Drafts, PicturesPanel
 from sweetspot.ui.formatting import duration, full_date, kilometers, number
 from sweetspot.ui.hover import RouteHover
-from sweetspot.ui.kit import Panel, Tile, line_label, separator
+from sweetspot.ui.kit import Panel, Tile, button, line_label, separator
 from sweetspot.ui.map_layer import fetch_in_background, paint_map
 from sweetspot.ui.periods import GridBackground, zone_range
-from sweetspot.ui.theme import ZONE_COLORS
 from sweetspot.ui.widgets import ShareBar, label
 
 logger = logging.getLogger(__name__)
@@ -56,10 +60,20 @@ CHARTS = (
 )
 
 
+# Colors of the advanced mode; in the usual look they change nothing.
+CARD_HUES = {
+    "climbing_time": "accent",
+    "elevation_gain": "accent",
+    "avg_heart_rate": "accent",
+}  # the others use the primary color
+CHART_HUES = {"speed_kmh": "accent", "heart_rate_bpm": "accent"}
+
+
 class DetailsPage(QScrollArea):
     """Shows only what the file really has."""
 
     map_arrived = Signal(int, object)  # drawing number and its MapData
+    back_requested = Signal()
 
     def __init__(
         self,
@@ -68,9 +82,12 @@ class DetailsPage(QScrollArea):
         data_folder: Path,
         language: str,
         on_changed: Callable[[], None],
+        ask_about: Callable[[int], None],
     ) -> None:
         super().__init__()
         self.on_changed = on_changed
+        self.ask_about = ask_about
+        self.drafts: Drafts = {}  # notebook text not saved yet
         self.data_folder = data_folder
         self.map_url: str | None = None  # None while the online map is off
         self.pending_map: tuple[Canvas, list[tuple[int, int, int]]] | None = None
@@ -103,11 +120,15 @@ class DetailsPage(QScrollArea):
         activity = self._load()
         bikes = tuple((b.id, self._bike_text(b)) for b in list_bikes(self.connection))
         bike = None if activity is None else bike_of(self.connection, activity)
+        images = () if activity is None else activity_images(self.connection, activity.id or 0)
         state = (
-            activity, bikes, bike, self.athlete, self.library, self.max_hr, self.map_url,
+            activity, tuple(images), bikes, bike, self.athlete, self.library, self.max_hr,
+            self.map_url, advanced.is_active(),
         )  # fmt: skip
         if state == self.drawn:
             return
+        same_ride = self.drawn is not None and self.drawn[0] == activity
+        position = self.verticalScrollBar().value() if same_ride else 0
         self.drawn = state
         self._release_figures()
         page = GridBackground()
@@ -121,15 +142,34 @@ class DetailsPage(QScrollArea):
         self.pending_map = None
         self.map_canvas = None
         self.drawing += 1
+        self.back = button("details.back", self.back_requested.emit)
+        layout.addWidget(self.back, 0, Qt.AlignmentFlag.AlignLeft)
         if activity is None:
             layout.addWidget(label(tr("details.none"), "muted"))
         else:
             self._add_header(layout, activity)
             self._add_bike(layout, activity, bikes)
             self._add_contents(layout, activity, bike)
+            self._add_diary(layout, activity)
         layout.addStretch()
         self.setWidget(page)
+        if position:
+            # After the layout has its size again, so adding a picture does not jump up.
+            QTimer.singleShot(0, lambda: self.verticalScrollBar().setValue(position))
         self._request_map()
+
+    def _add_diary(self, layout: QVBoxLayout, activity: Activity) -> None:
+        self.diary = DiaryPanel(self.connection, activity, self.drafts, self.on_changed)
+        self.pictures = PicturesPanel(
+            self.connection, self.library, activity.id or 0, self.on_changed
+        )
+        layout.addWidget(self.diary)
+        layout.addWidget(self.pictures)
+        row = QHBoxLayout()
+        row.addStretch()
+        ride_id = activity.id or 0
+        row.addWidget(button("assistant.about_ride", partial(self.ask_about, ride_id)))
+        layout.addLayout(row)
 
     def _bike_text(self, bike: Bike) -> str:
         if not bike.weight_kg:
@@ -151,6 +191,7 @@ class DetailsPage(QScrollArea):
             self.power = ride_power(segments, activity, bike, self.athlete)
             segments = self.power.segments
         self._add_cards(layout, activity)
+        self._add_analysis(layout, segments)
         self._add_power_note(layout)
         self.hover = RouteHover(segments, self.language)
         self._add_route(layout, activity, segments)
@@ -218,8 +259,6 @@ class DetailsPage(QScrollArea):
         row.addWidget(self.subtitle)
         row.addStretch()
         layout.addLayout(row)
-        if activity.notes:
-            layout.addWidget(label(activity.notes, "muted"))
 
     def _add_bike(
         self,
@@ -292,6 +331,8 @@ class DetailsPage(QScrollArea):
         per_row = max(CARDS_PER_ROW, (len(values) + 1) // 2)  # always two rows at most
         for index, (key, text) in enumerate(values):
             card = Tile(tr(f"details.{key}"), gold=key == "est_power", small=True)
+            if key != "est_power":
+                card.setProperty("hue", CARD_HUES.get(key, "primary"))
             value, _, unit = (
                 text.rpartition(" ") if " " in text and key not in TIMES else (text, "", "")
             )
@@ -306,6 +347,37 @@ class DetailsPage(QScrollArea):
             self.cards["est_power"].setToolTip(tr("power.note", mass=mass, bike=bike))
             total = tr("details.total_mass", mass=mass)
             self.subtitle.setText(f"{self.subtitle.text()} · {total}")
+
+    def _add_analysis(self, layout: QVBoxLayout, segments: list[list[Sample]]) -> None:
+        """The training numbers of this ride, only in the advanced mode."""
+        if not advanced.is_active() or self.power is None or self.athlete is None:
+            return
+        found = ride_numbers(segments, self.athlete.ftp_w)
+        if found is None:
+            return
+        normalized, intensity, load = found
+        mark = "~" if self.power.estimated else ""
+        values = (
+            ("np", f"{mark}{number(normalized, self.language)}", "W", "primary"),
+            (
+                "intensity",
+                "—" if intensity is None else mark + number(intensity, self.language, 2),
+                "",
+                "primary" if intensity is None or intensity < 0.75 else "accent",
+            ),
+            ("load", "—" if load is None else mark + number(load, self.language), "", "accent"),
+        )
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        for key, value, unit, hue in values:
+            card = Tile(tr(f"details.{key}"), small=True)
+            card.setProperty("hue", hue)
+            card.show_value(value, unit)
+            if value == "—":
+                card.setToolTip(tr("performance.no_ftp"))
+            self.cards[key] = card
+            row.addWidget(card, 1)
+        layout.addLayout(row)
 
     def _add_power_note(self, layout: QVBoxLayout) -> None:
         if self.power is not None and self.power.missing:
@@ -352,7 +424,7 @@ class DetailsPage(QScrollArea):
         inside.addWidget(label(title.upper(), "section2"))
         for index, seconds in enumerate(spent):
             # Seven power zones share the five colors; the hardest ones stay orange.
-            color = ZONE_COLORS[min(index, len(ZONE_COLORS) - 1)]
+            color = advanced.zone_color(index)
             bar = ShareBar(f"Z{index + 1} · {ranges[index]}", color)
             bar.bar.setFixedHeight(6)
             share = seconds / sum(spent)
@@ -392,7 +464,11 @@ class DetailsPage(QScrollArea):
         for field, key, unit, decimals in CHARTS:
             if key == "power" and self.power is not None and self.power.estimated:
                 key = "est_power"
-            canvas = line_chart(segments, field, tr(f"details.{key}"), unit)
+            hue = CHART_HUES.get(field, "primary")
+            title = tr(f"details.{key}")
+            canvas = line_chart(
+                segments, field, title, unit, advanced.color(hue), advanced.is_active()
+            )
             if canvas is not None:
                 self.hover.add_chart(canvas, field, unit, decimals)
                 self._add_canvas(layout, key, canvas)

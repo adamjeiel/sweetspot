@@ -16,6 +16,8 @@ SHAPES = {
     '<path d="M5.5 17l4-7h7l2 7M9.5 10l3 7 4-7M8 7h3M15 6h2l-.5 4"/>',
     "download": '<path d="M12 4v11M7 11l5 5 5-5M4 19h16"/>',
     "sidebar": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    "notebook": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    "assistant": '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
     "library": '<path d="M4 6h16M4 12h16M4 18h11"/>',
     "details": '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
     "import": '<path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5"/>',

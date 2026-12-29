@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QColor, QCursor
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -24,6 +24,7 @@ from sweetspot.core.totals import local_date
 from sweetspot.i18n.translator import tr
 from sweetspot.services.performance import Report, performance_report
 from sweetspot.services.settings import Settings
+from sweetspot.ui import advanced
 from sweetspot.ui.dashboard_widgets import BarChart
 from sweetspot.ui.formatting import number, short_date
 from sweetspot.ui.periods import Page
@@ -82,22 +83,23 @@ class PerformancePage(Page):
         self.note = label(name="muted")
         self.body.addWidget(self.note)
         self.chart = BarChart()
-        self._add_card("performance.weekly", self.chart)
+        self._add_card("performance.weekly", self.chart, "primary")
         self.bests = _table(
             ("performance.duration", "performance.power", "performance.ride"), stretch=2
         )
-        self._add_card("performance.bests", self.bests)
+        self._add_card("performance.bests", self.bests, "accent")
         self.rides = _table(
             ("library.column_date", "library.column_title", "performance.np",
              "performance.if", "performance.tss"), stretch=1,
         )  # fmt: skip
         self.rides.cellDoubleClicked.connect(lambda row, _: on_open(self.ride_ids[row]))
-        self._add_card("performance.rides", self.rides)
+        self._add_card("performance.rides", self.rides, "primary")
         self.body.addStretch()
 
-    def _add_card(self, title: str, widget: BarChart | QTableWidget) -> None:
+    def _add_card(self, title: str, widget: BarChart | QTableWidget, hue: str) -> None:
         box = QFrame()
         box.setObjectName("card")
+        box.setProperty("hue", hue)
         inside = QVBoxLayout(box)
         inside.addWidget(label(tr(title), "cardTitle"))
         inside.addWidget(widget)
@@ -160,3 +162,7 @@ class PerformancePage(Page):
                 )
             )
         _fill(self.rides, rows)
+        for row, ride in enumerate(report.rides):
+            item = self.rides.item(row, 3)
+            if item is not None and ride.intensity is not None:
+                item.setForeground(QColor(advanced.intensity_color(ride.intensity)))

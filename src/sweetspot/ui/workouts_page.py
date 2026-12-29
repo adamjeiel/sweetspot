@@ -33,14 +33,18 @@ from sweetspot.core.workout import (
 from sweetspot.i18n.translator import tr
 from sweetspot.services import workouts
 from sweetspot.services.settings import FTP_W_RANGE
-from sweetspot.ui import dialogs
+from sweetspot.ui import dialogs, theme
 from sweetspot.ui.formatting import duration, number
 from sweetspot.ui.icons import pixmap
 from sweetspot.ui.kit import NumberBox, Panel, Pill, Tile, button, field, line_label, separator
 from sweetspot.ui.periods import Page
-from sweetspot.ui.theme import ORANGE, TEAL
 from sweetspot.ui.widgets import label
-from sweetspot.ui.workout_chart import EASY_COLOR, HARD_PCT, TEMPO_COLOR, ProfileChart
+from sweetspot.ui.workout_chart import (
+    HARD_PCT,
+    ProfileChart,
+    easy_color,
+    tempo_color,
+)
 
 HEADERS = ("repeat", "work_min", "work_pct", "rest_min", "rest_pct")
 NEW = "new"
@@ -151,7 +155,7 @@ class WorkoutsPage(Page):
         row.addStretch()
         self.body.addLayout(row)
         export = button("workouts.export", self.export, "accent")
-        export.setIcon(QIcon(pixmap("download", "white")))
+        export.setIcon(QIcon(pixmap("download", theme.now.on_accent)))
         self.delete_button = button("workouts.delete", self.delete, "danger")
         actions = QHBoxLayout()
         actions.addWidget(button("workouts.add_block", lambda: self._add_row(Block())))
@@ -188,9 +192,13 @@ class WorkoutsPage(Page):
 
     def _add_profile(self) -> None:
         panel = Panel(tr("workouts.profile"), tr("workouts.profile_note"))
-        for color, key in ((EASY_COLOR, "base"), (TEMPO_COLOR, "tempo"), (ORANGE, "hard")):
+        for color, key in (
+            (easy_color(), "base"),
+            (tempo_color(), "tempo"),
+            (theme.now.accent, "hard"),
+        ):
             legend = line_label(f"■ {tr(f'workouts.legend_{key}')}", "note")
-            legend.setStyleSheet(f"color: {color if key != 'base' else TEAL};")
+            legend.setStyleSheet(f"color: {color if key != 'base' else theme.now.primary};")
             panel.head.addWidget(legend)
         self.chart = ProfileChart()
         panel.body.addWidget(self.chart)

@@ -15,6 +15,17 @@
 - Advanced mode on the Dashboard: weekly training load, best efforts and normalized power.
 - Workouts tab: ready-made and personal workouts, with `.zwo` export.
 - Bikes, Workouts, Profile and Details have a new layout; the sidebar can be hidden.
+- Advanced mode is now a switch that adds color to the whole app; importing moved to a "+"
+  button on the Dashboard.
+- Advanced mode shows normalized power, IF and TSS in the ride details.
+- Four themes (default, e-ink, Gruvbox and Catppuccin), each light and dark; advanced mode
+  now uses only the colors of the chosen theme.
+- Pictures on each ride: a smaller copy without location data is kept with your files and backups.
+- Training notebook: feeling, effort and text for each ride, and a Notebook tab listing them.
+- New first screen: name, photo, weight, FTP, maximum heart rate, theme and dark mode, all optional.
+- Optional AI chat with your own Google Gemini key: choose all rides or one, and which fields go.
+- Fewer tabs on top: Notebook, AI and Settings moved to the sidebar, and a ride now opens inside
+  the Library with a Back button.
 
 ## 0.1.0 (2026-12-27)
 

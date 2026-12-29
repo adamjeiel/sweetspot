@@ -67,5 +67,13 @@ class InvalidEquipmentError(SweetspotError):
     """A bike or maintenance value that makes no sense."""
 
 
+class AssistantError(SweetspotError):
+    """The AI could not be set up or did not answer."""
+
+
+class ImageError(SweetspotError):
+    """A picture could not be added or removed."""
+
+
 class InvalidWorkoutError(SweetspotError):
     """A workout without a name or with impossible blocks."""

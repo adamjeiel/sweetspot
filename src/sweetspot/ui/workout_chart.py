@@ -7,11 +7,9 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
-from sweetspot.ui.theme import LINE, MONO_FAMILIES, MUTED, ORANGE, TEAL
+from sweetspot.ui import theme
+from sweetspot.ui.theme import MONO_FAMILIES
 
-EASY_COLOR = "#9fd3cd"
-ENDURANCE_COLOR = "#7cc0ba"
-TEMPO_COLOR = TEAL
 TEMPO_PCT = 76
 HARD_PCT = 88  # sweet spot and above
 LEFT = 40
@@ -19,12 +17,20 @@ BOTTOM = 20
 TICK_MINUTES = (5, 10, 15, 30, 60, 120)
 
 
+def easy_color() -> str:
+    return theme.mix(theme.now.primary, theme.now.surface, 0.4)
+
+
+def tempo_color() -> str:
+    return theme.now.primary
+
+
 def _color(percent: int) -> str:
     if percent >= HARD_PCT:
-        return ORANGE
+        return theme.now.accent
     if percent >= TEMPO_PCT:
-        return TEMPO_COLOR
-    return ENDURANCE_COLOR if percent > 55 else EASY_COLOR
+        return tempo_color()
+    return theme.mix(theme.now.primary, theme.now.surface, 0.6) if percent > 55 else easy_color()
 
 
 class ProfileChart(QWidget):
@@ -52,11 +58,13 @@ class ProfileChart(QWidget):
         for percent in (50, 75, 100):
             y = floor - height * percent / top
             style = Qt.PenStyle.DashLine if percent == 100 else Qt.PenStyle.SolidLine
-            painter.setPen(QPen(QColor(TEAL if percent == 100 else LINE), 1, style))
+            painter.setPen(
+                QPen(QColor(theme.now.primary if percent == 100 else theme.now.line), 1, style)
+            )
             painter.drawLine(QPointF(LEFT, y), QPointF(LEFT + width, y))
-            painter.setPen(QColor(MUTED))
+            painter.setPen(QColor(theme.now.muted))
             painter.drawText(QPointF(2, y + 3), f"{percent}%")
-        painter.setPen(QPen(QColor("white"), 1))
+        painter.setPen(QPen(QColor(theme.now.surface), 1))
         x = float(LEFT)
         for seconds, percent in self.intervals:
             span = width * seconds / total
@@ -65,7 +73,7 @@ class ProfileChart(QWidget):
             painter.drawRect(QRectF(x, floor - tall, span, tall))
             x += span
         step = next((m for m in TICK_MINUTES if total / 60 / m <= 6), TICK_MINUTES[-1])
-        painter.setPen(QColor(MUTED))
+        painter.setPen(QColor(theme.now.muted))
         for minute in range(0, total // 60 + 1, step):
             x = LEFT + width * minute * 60 / total
             painter.drawText(QPointF(min(x - 6, self.width() - 30), floor + 14), f"{minute}m")

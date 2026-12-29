@@ -12,8 +12,8 @@ from PySide6.QtGui import QWheelEvent
 from sweetspot.core.mercator import project, view_box
 from sweetspot.core.sample import Sample
 from sweetspot.i18n.translator import tr
+from sweetspot.ui import theme
 from sweetspot.ui.plot_data import chart_points, track_points
-from sweetspot.ui.theme import LINE, ORANGE, TEAL, TEAL_DARK
 
 # Width over height of the route drawing, used to choose which tiles to ask for.
 MAP_ASPECT = 2.2
@@ -31,7 +31,12 @@ class Canvas(FigureCanvasQTAgg):
 
 
 def line_chart(
-    segments: Sequence[Sequence[Sample]], field: str, title: str, unit: str
+    segments: Sequence[Sequence[Sample]],
+    field: str,
+    title: str,
+    unit: str,
+    color: str = "",
+    filled: bool = False,
 ) -> Canvas | None:
     """A value along the distance, or None if the file never recorded it."""
     kilometres, values = chart_points(segments, field)
@@ -40,7 +45,11 @@ def line_chart(
     canvas = Canvas(220)
     canvas.setAccessibleName(title)
     axes = canvas.figure.add_subplot()
-    axes.plot(kilometres, values, color=TEAL, linewidth=1)
+    color = color or theme.now.primary
+    axes.plot(kilometres, values, color=color, linewidth=1)
+    if filled:
+        low = min(v for v in values if not isnan(v))
+        axes.fill_between(kilometres, values, low, color=color, alpha=0.18, linewidth=0)
     axes.set_title(title, loc="left", fontsize=10)
     axes.set_xlabel("km", fontsize=8)
     axes.set_ylabel(unit, fontsize=8)
@@ -53,10 +62,12 @@ def line_chart(
 def _mark_ends(axes: Axes, points: Sequence[tuple[float, float]]) -> None:
     """Where the ride started and finished."""
     for (x, y), key, color in (
-        (points[0], "details.start", TEAL_DARK),
-        (points[-1], "details.finish", ORANGE),
+        (points[0], "details.start", theme.now.title),
+        (points[-1], "details.finish", theme.now.accent),
     ):
-        axes.scatter([x], [y], s=60, color=color, edgecolors="white", linewidths=2, zorder=5)
+        axes.scatter(
+            [x], [y], s=60, color=color, edgecolors=theme.now.surface, linewidths=2, zorder=5
+        )
         axes.annotate(
             tr(key).upper(), (x, y), xytext=(0, -15), textcoords="offset points",
             ha="center", fontsize=8, fontweight="bold", color=color, zorder=5,
@@ -81,8 +92,8 @@ def track_chart(
     canvas.setAccessibleName(title)
     axes = canvas.figure.add_subplot()
     if with_map:  # a white edge keeps the line readable over roads and forests
-        axes.plot(xs, ys, color="white", linewidth=5, zorder=1)
-    axes.plot(xs, ys, color=TEAL, linewidth=2.5 if with_map else 1.5, zorder=2)
+        axes.plot(xs, ys, color=theme.now.surface, linewidth=5, zorder=1)
+    axes.plot(xs, ys, color=theme.now.primary, linewidth=2.5 if with_map else 1.5, zorder=2)
     left, top, right, bottom = view_box([x for x, _ in known], [y for _, y in known], MAP_ASPECT)
     axes.set_xlim(left, right, auto=None)
     axes.set_ylim(bottom, top, auto=None)  # y grows to the south
@@ -92,7 +103,7 @@ def track_chart(
         axes.set_axis_off()
     else:  # a plain grid stands in for the map
         axes.set_axis_on()
-        axes.grid(True, color=LINE, linewidth=0.8)
+        axes.grid(True, color=theme.now.line, linewidth=0.8)
         axes.tick_params(length=0, labelbottom=False, labelleft=False)
         axes.spines[:].set_visible(False)
     return canvas

@@ -3,6 +3,7 @@
 
 import logging
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from sweetspot.core.performance import (
     one_second_series,
     training_load,
 )
+from sweetspot.core.sample import Sample
 from sweetspot.core.totals import local_date
 from sweetspot.database.activities import list_activities
 from sweetspot.database.bikes import list_bikes
@@ -88,6 +90,23 @@ def _effort(library: Path, activity: Activity, bike: Bike | None, settings: Sett
         )
     _known[key] = effort
     return effort
+
+
+def ride_numbers(
+    segments: Sequence[Sequence[Sample]], ftp_w: int
+) -> tuple[float, float | None, float | None] | None:
+    """Normalized power, intensity and load of one ride, as the analysis screen counts them.
+
+    None without enough power. Intensity and load also need the FTP.
+    """
+    runs = one_second_series(segments)
+    normalized = normalized_power(runs)
+    if normalized is None:
+        return None
+    if not ftp_w:
+        return normalized, None, None
+    load = training_load(sum(map(len, runs)), normalized, ftp_w)
+    return normalized, normalized / ftp_w, load
 
 
 def performance_report(

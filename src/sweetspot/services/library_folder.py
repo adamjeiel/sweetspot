@@ -8,6 +8,7 @@ from pathlib import Path
 
 from sweetspot.core.errors import LibraryFolderError
 from sweetspot.database.activities import list_activities
+from sweetspot.database.images import list_images
 from sweetspot.platform.files import atomic_write
 from sweetspot.services.settings import Settings, load_settings, save_settings
 
@@ -56,6 +57,11 @@ def change_library_folder(
                 if not source.is_file():
                     raise LibraryFolderError("library.error_source")
                 _copy_checked(source, new_folder / activity.file_path, activity.file_hash, created)
+            for image in list_images(connection):
+                # A picture already lost must not keep the user in the old folder.
+                if (old / image.file_path).is_file():
+                    target = new_folder / image.file_path
+                    _copy_checked(old / image.file_path, target, image.file_hash, created)
         save_settings(data_folder, changed)
     except (OSError, LibraryFolderError) as exc:
         for path in created:

@@ -29,7 +29,7 @@ class DropZone(QFrame):
         self.setObjectName("dropZone")
         self.setAcceptDrops(True)
         image = QLabel()
-        image.setPixmap(pixmap("import", theme.TEAL).scaledToWidth(34))
+        image.setPixmap(pixmap("import", theme.now.primary).scaledToWidth(34))
         hint = label(tr("import.drop"), "section")
         help_text = label(tr("import.help"), "muted")
         layout = QVBoxLayout(self)

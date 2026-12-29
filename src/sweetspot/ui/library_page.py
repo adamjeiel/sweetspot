@@ -27,12 +27,13 @@ from sweetspot.i18n.translator import tr
 from sweetspot.services.delete_activity import delete_activity
 from sweetspot.services.edit_activity import edit_activity
 from sweetspot.services.search import search_activities
+from sweetspot.ui import theme
 from sweetspot.ui.dialogs import confirm
 from sweetspot.ui.edit_dialog import EditDialog
 from sweetspot.ui.filter_bar import FilterBar
 from sweetspot.ui.formatting import duration, full_date, kilometers, number
 from sweetspot.ui.periods import GridBackground
-from sweetspot.ui.theme import MODALITY_COLORS, MONO_FAMILIES
+from sweetspot.ui.theme import MONO_FAMILIES
 from sweetspot.ui.widgets import label
 
 COLUMNS = ("date", "title", "modality", "distance", "time", "elevation")
@@ -159,7 +160,7 @@ class LibraryPage(GridBackground):
                 cell = QTableWidgetItem(text)
                 cell.setToolTip(activity.notes if COLUMNS[column] == "title" else text)
                 if COLUMNS[column] == "modality":
-                    cell.setIcon(dot(MODALITY_COLORS[activity.modality]))
+                    cell.setIcon(dot(theme.modality_color(activity.modality)))
                 if column >= COLUMNS.index("distance"):
                     cell.setFont(mono)
                     cell.setTextAlignment(

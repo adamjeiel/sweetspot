@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Dashboard opens the advanced mode, which reads power from the ride files."""
+"""The advanced mode is a switch that opens the analysis; "+" opens the import."""
 
 from datetime import date, datetime
 from pathlib import Path
@@ -8,7 +8,9 @@ from PySide6.QtWidgets import QApplication
 
 from sweetspot.core.activity import Modality
 from sweetspot.services.import_activity import prepare_gpx, save_activity
+from sweetspot.services.settings import load_settings
 from sweetspot.services.startup import start
+from sweetspot.ui.header import PAGES
 from sweetspot.ui.main_window import MainWindow
 
 POINT = (
@@ -29,6 +31,8 @@ def test_open_from_dashboard(application: QApplication, tmp_path: Path) -> None:
     window.profile_page.ftp.setValue(200)
     window.profile_page.save()
     window.dashboard.advanced.click()
+    assert window.settings.advanced_mode and load_settings(tmp_path).advanced_mode
+    window.dashboard.analysis.click()
     page = window.performance_page
     assert window.stack.currentWidget() is page
     assert page.rides.item(0, 2).text() == "200 W"
@@ -37,3 +41,17 @@ def test_open_from_dashboard(application: QApplication, tmp_path: Path) -> None:
     assert round(page.chart.bars[-1][1] or 0, 2) == 16.67  # ten minutes at the FTP
     window.buttons.button(0).click()
     assert window.stack.currentWidget() is window.dashboard
+    window.open_details(page.ride_ids[0])
+    cards = window.details_page.cards
+    assert cards["np"].value.text() == "200"
+    assert cards["intensity"].value.text() == "1,00"
+    assert cards["load"].value.text() == "17"
+    window.buttons.button(0).click()
+    window.dashboard.advanced.click()
+    assert not load_settings(tmp_path).advanced_mode
+    assert "np" not in window.details_page.cards
+    assert window.dashboard.analysis.isHidden()
+    assert window.buttons.button(PAGES.index("import")).isHidden()
+    window.dashboard.add.click()
+    assert window.stack.currentWidget() is window.import_page
+    assert window.buttons.checkedId() == 0

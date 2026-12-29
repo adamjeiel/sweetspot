@@ -10,6 +10,7 @@ from sweetspot.core.zones import POWER_ZONE_LIMITS, ZONE_LIMITS, valid_limits
 from sweetspot.platform.files import atomic_write
 
 LANGUAGES = ("pt-BR", "en", "es")
+THEMES = ("default", "eink", "gruvbox", "catppuccin")
 MAX_HEART_RATE_RANGE = range(100, 231)
 # Keys of the earlier picture map. The yes given to that server does not carry over.
 OLD_KEYS = ("online_map", "map_url")
@@ -38,6 +39,9 @@ class Settings:
     power_zone_limits: tuple[int, ...] = POWER_ZONE_LIMITS  # % of the FTP
     hidden_metrics: tuple[str, ...] = ()  # a new metric shows up by default
     estimate_power: bool = True  # for rides without a power meter
+    advanced_mode: bool = False  # more color and the analysis screen
+    theme: str = "default"
+    dark_mode: bool = False
 
 
 def load_settings(data_folder: Path) -> Settings:
@@ -71,6 +75,9 @@ def load_settings(data_folder: Path) -> Settings:
         or not all(isinstance(value, str) for value in texts)
         or type(heart) is not int
         or type(settings.show_map) is not bool
+        or type(settings.advanced_mode) is not bool
+        or settings.theme not in THEMES
+        or type(settings.dark_mode) is not bool
         or not str(settings.tile_url).startswith("https://")
         or (heart != 0 and heart not in MAX_HEART_RATE_RANGE)
     ):

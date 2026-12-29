@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from sweetspot.i18n.translator import tr
-from sweetspot.ui.theme import TEAL
+from sweetspot.ui import theme
 from sweetspot.ui.widgets import label
 
 
@@ -155,11 +155,11 @@ class Switch(QCheckBox):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(TEAL if self.isChecked() else "#c3cecc"))
+        painter.setBrush(QColor(theme.now.primary if self.isChecked() else theme.now.strong))
         painter.drawRoundedRect(QRectF(1, 2, 36, 18), 9, 9)
-        painter.setBrush(QColor("white"))
+        painter.setBrush(QColor(theme.now.surface))
         painter.drawEllipse(QRectF(21 if self.isChecked() else 3, 4, 14, 14))
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QColor(TEAL))
+            painter.setPen(QColor(theme.now.primary))
             painter.drawRoundedRect(QRectF(0.5, 1, 37, 20), 10, 10)

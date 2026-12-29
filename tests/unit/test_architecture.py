@@ -11,7 +11,8 @@ ALLOWED = {
     "i18n": set(),
     "database": {"core", "platform"},
     "importers": {"core", "platform"},
-    "services": {"core", "database", "importers", "platform"},
+    "integrations": {"core", "platform"},
+    "services": {"core", "database", "importers", "integrations", "platform"},
     "ui": {"core", "services", "i18n"},
 }
 

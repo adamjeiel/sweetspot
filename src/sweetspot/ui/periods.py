@@ -17,8 +17,8 @@ from sweetspot.core.activity import Modality
 from sweetspot.core.totals import Totals
 from sweetspot.core.zones import ZONE_LIMITS, main_zone, zone_floors, zone_seconds
 from sweetspot.i18n.translator import tr
+from sweetspot.ui import theme
 from sweetspot.ui.formatting import duration, kilometers, number
-from sweetspot.ui.theme import BACKGROUND, MODALITY_COLORS, ORANGE_TEXT
 from sweetspot.ui.widgets import Card, ShareBar, label
 
 STATS = ("climbing", "power", "zone")  # distance, time and climb have cards of their own
@@ -29,7 +29,7 @@ class GridBackground(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (Qt name)
         painter = QPainter(self)
-        painter.fillRect(event.rect(), QColor(BACKGROUND))
+        painter.fillRect(event.rect(), QColor(theme.now.page))
 
 
 class Page(QScrollArea):
@@ -131,9 +131,9 @@ class ModalityCard(QFrame):
         self.bars = {}
         for modality in Modality:
             # The mockup writes the orange row in orange too.
-            figure = ORANGE_TEXT if modality == Modality.XC else ""
+            figure = theme.now.accent_text if modality == Modality.XC else ""
             name = tr(f"modality.{modality}")
-            self.bars[modality] = ShareBar(name, MODALITY_COLORS[modality], figure)
+            self.bars[modality] = ShareBar(name, theme.modality_color(modality), figure)
             layout.addWidget(self.bars[modality])
 
     def show_totals(self, totals: Totals) -> None:

@@ -15,9 +15,14 @@ def complete_setup(
     athlete_name: str,
     language: str,
     library_folder: Path,
+    **profile: object,
 ) -> Settings:
-    """Prepare the activity folder first, so a bad choice saves nothing else."""
+    """Prepare the activity folder first, so a bad choice saves nothing else.
+
+    `profile` holds any other setting asked on the first screen.
+    """
     settings = change_library_folder(connection, data_folder, library_folder)
-    settings = replace(settings, athlete_name=athlete_name.strip(), language=language)
+    changes = {"athlete_name": athlete_name.strip(), "language": language, **profile}
+    settings = replace(settings, **changes)  # type: ignore[arg-type]
     save_settings(data_folder, settings)
     return settings

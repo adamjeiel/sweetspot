@@ -7,13 +7,19 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolTip, QVBoxLayout, QWidge
 
 from sweetspot.core.consistency import WEEKS, Day
 from sweetspot.i18n.translator import tr
+from sweetspot.ui import theme
 from sweetspot.ui.formatting import duration, full_date, kilometers
-from sweetspot.ui.theme import ORANGE, TEAL_DARK
 from sweetspot.ui.widgets import label
 
-COLORS = ("#e7ecea", "#a7d5d1", "#3a9f97", TEAL_DARK, ORANGE)  # rest, then more hours
+LEVELS = 5  # rest, then more hours
 SIDE = 11
 STEP = 15
+
+
+def level_colors() -> tuple[str, ...]:
+    p = theme.now
+    weak, strong = (theme.mix(p.primary, p.surface, share) for share in (0.35, 0.65))
+    return (p.track, weak, strong, p.primary, p.accent)
 
 
 class Squares(QWidget):
@@ -57,8 +63,9 @@ class Squares(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
+        colors = level_colors()
         for index, day in enumerate(self.days):
-            painter.setBrush(QColor(COLORS[day.level]))
+            painter.setBrush(QColor(colors[day.level]))
             painter.drawRoundedRect(self.square(index), 2, 2)
         painter.end()
 
@@ -68,12 +75,12 @@ class Legend(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setFixedSize(QSize(len(COLORS) * STEP, SIDE))
+        self.setFixedSize(QSize(LEVELS * STEP, SIDE))
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (Qt name)
         painter = QPainter(self)
         painter.setPen(Qt.PenStyle.NoPen)
-        for index, color in enumerate(COLORS):
+        for index, color in enumerate(level_colors()):
             painter.setBrush(QColor(color))
             painter.drawRoundedRect(QRectF(index * STEP, 0, SIDE, SIDE), 2, 2)
         painter.end()

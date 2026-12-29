@@ -37,8 +37,14 @@
 | 30 | (2026-12-28) Potência estimada calculada ao abrir o pedal, sem gravar; o Dashboard continua só com a medida | Mudar peso ou bike vale na hora, sem recalcular o banco |
 | 31 | (2026-12-28) Modo avançado numa tela fora das abas, calculado ao abrir, só das últimas 6 semanas | Atalho na home, sem migrar o banco e sem ler a biblioteca inteira |
 | 32 | (2026-12-28) Treinos no banco (migração 0005) e exportação `.zwo`; integrações só como contrato | Funciona offline e sem dependência nova |
+| 33 | (2026-12-28) Modo avançado virou liga/desliga salvo, com visual colorido; a análise continua fora das abas. Importar saiu das abas e virou o botão "+" do Dashboard | Pedido do autor |
+| 34 | (2026-12-28) Cores numa paleta por tema, lidas ao desenhar; trocar de tema recria as telas. Modo avançado usa só as duas cores do tema | Pedido do autor |
+| 35 | (2026-12-29) Fotos como cópia JPEG reduzida e sem metadados, na pasta de atividades (migração 0006) | Backup leve e sem localização escondida na foto |
+| 36 | (2026-12-29) Caderno só dentro do pedal: sensação, esforço e as notas que já existiam; tela própria só lista | Não duplica o campo de notas |
+| 37 | (2026-12-29) Chat com Gemini e chave do usuário, só com a biblioteca padrão; chave em arquivo próprio e histórico só na memória | Sem dependência nova; chave fora dos backups |
 
 ## Em avaliação
 
 - `fitdecode` (MIT) como leitor, a validar com FITs reais.
 - Regra de velocidade máxima, a calibrar com mais pedais.
+- Modelos locais (Ollama) no chat de IA.

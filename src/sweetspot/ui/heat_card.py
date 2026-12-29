@@ -13,15 +13,20 @@ from sweetspot.core.activity import Activity
 from sweetspot.core.heatmap import HeatMap
 from sweetspot.i18n.translator import tr
 from sweetspot.services.heatmap import load_heatmap
-from sweetspot.ui.theme import LINE, MONO_FAMILIES, ORANGE, ORANGE_TEXT, TEAL, TEAL_DARK, TEXT
+from sweetspot.ui import theme
+from sweetspot.ui.theme import MONO_FAMILIES
 from sweetspot.ui.widgets import label
 
 HEIGHT = 140
 CHIP_ROOM = 24  # space kept below the lines for the two chips
-# Colour, opacity and thickness from "rode once" to "most repeated".
-STYLES = ((TEAL, 90, 1.0), (TEAL, 190, 1.6), (TEAL_DARK, 255, 2.2), (ORANGE, 255, 2.8))
 
 logger = logging.getLogger(__name__)
+
+
+def line_styles() -> tuple[tuple[str, int, float], ...]:
+    """Color, opacity and thickness from "rode once" to "most repeated"."""
+    p = theme.now
+    return ((p.primary, 90, 1.0), (p.primary, 190, 1.6), (p.title, 255, 2.2), (p.accent, 255, 2.8))
 
 
 class HeatPicture(QWidget):
@@ -46,7 +51,7 @@ class HeatPicture(QWidget):
         scale = min(width, height / max(self.heat.height, 1e-9))
         left = margin + (width - scale) / 2
         top = margin + (height - self.heat.height * scale) / 2
-        for level, (color, alpha, thickness) in enumerate(STYLES):  # busiest on top
+        for level, (color, alpha, thickness) in enumerate(line_styles()):  # busiest on top
             shade = QColor(color)
             shade.setAlpha(alpha)
             pen = QPen(shade, thickness)
@@ -63,10 +68,10 @@ class HeatPicture(QWidget):
     def _paint_paper(self, painter: QPainter) -> None:
         """A framed, faintly squared background."""
         frame = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
-        painter.setPen(QColor(LINE))
-        painter.setBrush(QColor("#f8faf9"))
+        painter.setPen(QColor(theme.now.line))
+        painter.setBrush(QColor(theme.now.alt))
         painter.drawRoundedRect(frame, 8, 8)
-        painter.setPen(QColor("#e9efed"))
+        painter.setPen(QColor(theme.now.track))
         for x in range(20, self.width() - 4, 20):
             painter.drawLine(x, 2, x, self.height() - 2)
         for y in range(20, self.height() - 4, 20):
@@ -79,10 +84,10 @@ class HeatPicture(QWidget):
         width = painter.fontMetrics().horizontalAdvance(text) + 12
         x = 6 if left_side else self.width() - width - 6
         box = QRectF(x, self.height() - 23, width, 17)
-        painter.setPen(QColor(LINE))
-        painter.setBrush(QColor("white"))
+        painter.setPen(QColor(theme.now.line))
+        painter.setBrush(QColor(theme.now.surface))
         painter.drawRoundedRect(box, 4, 4)
-        painter.setPen(QColor(TEXT if left_side else ORANGE_TEXT))
+        painter.setPen(QColor(theme.now.text if left_side else theme.now.accent_text))
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
 
 

@@ -13,22 +13,19 @@ from PySide6.QtCore import SignalInstance
 from sweetspot.core.basemap import MapData, Place, Point
 from sweetspot.i18n.translator import tr
 from sweetspot.services.map_tiles import load_map
+from sweetspot.ui import theme
 from sweetspot.ui.charts import Canvas
-from sweetspot.ui.theme import MUTED
 
 logger = logging.getLogger(__name__)
 
 CREDIT = "OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors"
-LAND = "#f4f7f6"
-AREAS = (("built", "#eaefee"), ("wood", "#d3e8da"), ("park", "#e0f0e3"), ("water", "#c2e0e4"))
-STREAM = "#a9d3da"
-# Roads by importance: style, edge colour, fill colour and width. Lesser first.
+AREAS = ("built", "wood", "park", "water")
+# Roads by importance: style, edge color, fill color and width. Lesser first.
 ROADS = (
-    ("street", "#d5e4e2", "#ffffff", 1.4),
-    ("road", "#c3d7d4", "#ffffff", 2.4),
-    ("major", "#e5cfa0", "#fcefd2", 3.2),
+    ("street", "edge", "road", 1.4),
+    ("road", "edge", "road", 2.4),
+    ("major", "major_edge", "major", 3.2),
 )
-TRAIL = "#b08d5f"
 MAX_PLACES = 7
 
 
@@ -76,17 +73,37 @@ def _add(axes: Axes, outline: Outline | None, **look: object) -> None:
         axes.add_artist(PathPatch(outline, transform=axes.transData, **look))
 
 
+def map_colors() -> dict[str, str]:
+    """The map in shades of the theme, so it sits quietly behind the route."""
+    p = theme.now
+    water = theme.mix(p.primary, p.surface, 0.28)
+    return {
+        "land": p.alt,
+        "built": p.track,
+        "wood": theme.mix(p.primary, p.surface, 0.18),
+        "park": theme.mix(p.primary, p.surface, 0.12),
+        "water": water,
+        "stream": water,
+        "edge": p.line,
+        "road": p.surface,
+        "major_edge": p.gold_line,
+        "major": p.gold_bg,
+        "trail": theme.mix(p.accent, p.muted, 0.5),
+    }
+
+
 def _draw_shapes(axes: Axes, data: MapData) -> None:
     parts: dict[str, list[list[Point]]] = {}
     for shape in data.shapes:
         parts.setdefault(shape.style, []).extend(shape.parts)
-    for style, color in AREAS:
+    colors = map_colors()
+    for style in AREAS:
         outline = _outline(parts.get(style, []), closed=True)
-        _add(axes, outline, facecolor=color, linewidth=0, zorder=0.2)
+        _add(axes, outline, facecolor=colors[style], linewidth=0, zorder=0.2)
     stream = _outline(parts.get("stream", []), closed=False)
-    _add(axes, stream, fill=False, edgecolor=STREAM, linewidth=1.2, zorder=0.3)
+    _add(axes, stream, fill=False, edgecolor=colors["stream"], linewidth=1.2, zorder=0.3)
     roads = [
-        (_outline(parts.get(style, []), closed=False), edge, fill, width)
+        (_outline(parts.get(style, []), closed=False), colors[edge], colors[fill], width)
         for style, edge, fill, width in ROADS
     ]
     for line, edge, _, width in roads:  # every edge first, so crossings stay clean
@@ -94,7 +111,15 @@ def _draw_shapes(axes: Axes, data: MapData) -> None:
     for line, _, fill, width in roads:
         _add(axes, line, fill=False, edgecolor=fill, linewidth=width, zorder=0.5)
     trail = _outline(parts.get("path", []), closed=False)
-    _add(axes, trail, fill=False, edgecolor=TRAIL, linewidth=0.9, linestyle="--", zorder=0.6)
+    _add(
+        axes,
+        trail,
+        fill=False,
+        edgecolor=colors["trail"],
+        linewidth=0.9,
+        linestyle="--",
+        zorder=0.6,
+    )
 
 
 def visible_places(places: list[Place], left: float, right: float, top: float,
@@ -123,17 +148,18 @@ def paint_map(canvas: Canvas, data: MapData) -> bool:
         return False
     for zoom, x, y in data.tiles:
         side = 1 / 2**zoom
-        land = Rectangle((x * side, y * side), side, side, facecolor=LAND, linewidth=0,
+        corner = (x * side, y * side)
+        land = Rectangle(corner, side, side, facecolor=map_colors()["land"], linewidth=0,
                          transform=axes.transData, zorder=0.1)  # fmt: skip
         axes.add_artist(land)
     _draw_shapes(axes, data)
     (left, right), (bottom, top) = axes.get_xlim(), axes.get_ylim()
     for place in visible_places(data.places, left, right, top, bottom):
-        axes.text(*place.at, place.name, color=MUTED, fontsize=8, ha="center", clip_on=True,
-                  zorder=0.8)  # fmt: skip
+        axes.text(*place.at, place.name, color=theme.now.muted, fontsize=8, ha="center",
+                  clip_on=True, zorder=0.8)  # fmt: skip
     axes.text(
         0.995, 0.01, CREDIT, transform=axes.transAxes, ha="right", va="bottom", fontsize=7,
-        bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none"},
+        bbox={"facecolor": theme.now.surface, "alpha": 0.85, "edgecolor": "none"},
     )  # fmt: skip
     canvas.draw_idle()
     return True

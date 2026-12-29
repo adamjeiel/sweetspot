@@ -10,6 +10,7 @@ from pathlib import Path
 
 from sweetspot.core.errors import BackupError, SweetspotError
 from sweetspot.database.activities import list_activities
+from sweetspot.database.images import list_images
 from sweetspot.database.snapshot import check_database, copy_database, replace_contents
 from sweetspot.platform.archive import extract_archive, write_archive
 from sweetspot.platform.files import atomic_write
@@ -44,12 +45,14 @@ def create_backup(connection: sqlite3.Connection, data_folder: Path, destination
                 SETTINGS_ENTRY: staging / SETTINGS_ENTRY,
             }
             missing = []
-            for activity in list_activities(connection):
-                source = library / activity.file_path
+            names = [activity.file_path for activity in list_activities(connection)]
+            names += [image.file_path for image in list_images(connection)]
+            for name in names:
+                source = library / name
                 if source.is_file():
-                    entries[FILES_PREFIX + activity.file_path] = source
+                    entries[FILES_PREFIX + name] = source
                 else:
-                    missing.append(activity.file_path)
+                    missing.append(name)
             write_archive(destination, entries)
     except (OSError, sqlite3.Error) as exc:
         raise BackupError("backup.error_create") from exc

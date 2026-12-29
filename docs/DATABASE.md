@@ -52,6 +52,15 @@ Antes de migrar, o app guarda o banco antigo em `library-before-vN.db`.
 - `activity.bike_id`: bike do pedal, ou `NULL`. A limpeza ao excluir é feita pelo app, em uma
   transação.
 
+## Migração `0005_workouts.sql`
+
+- `workout`: treinos do atleta, com os blocos em JSON.
+
+## Migração `0006_diary_and_images.sql`
+
+- `activity.feeling` (1 a 5) e `activity.effort` (1 a 10), `NULL` se não informado.
+- `activity_image`: fotos de um pedal, com o caminho relativo e o SHA-256 da cópia.
+
 ## Para quem está aprendendo
 
 - `PRIMARY KEY`: identifica cada linha.

@@ -41,3 +41,15 @@ class Activity:
     hr_seconds: dict[int, float] | None = None  # moving seconds at each bpm
     favorite: bool = False  # marked by the athlete to keep at hand
     bike_id: int | None = None  # the bike used, if told
+    feeling: int | None = None  # 1 very bad to 5 great
+    effort: int | None = None  # 1 very easy to 10 all out
+
+
+@dataclass(frozen=True)
+class ActivityImage:
+    """A picture attached to an activity."""
+
+    id: int | None
+    activity_id: int
+    file_path: str  # relative to the activity folder
+    file_hash: str

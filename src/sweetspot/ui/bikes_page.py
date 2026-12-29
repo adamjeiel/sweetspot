@@ -36,12 +36,11 @@ from sweetspot.core.equipment import (
 from sweetspot.core.errors import InvalidEquipmentError
 from sweetspot.i18n.translator import tr
 from sweetspot.services import equipment
-from sweetspot.ui import dialogs
+from sweetspot.ui import dialogs, theme
 from sweetspot.ui.formatting import kilometers, number
 from sweetspot.ui.icons import pixmap
 from sweetspot.ui.kit import NumberBox, Panel, Pill, button, field, line_label, section, separator
 from sweetspot.ui.periods import Page
-from sweetspot.ui.theme import TEAL_DARK
 from sweetspot.ui.widgets import label
 
 TEXTS = ("name", "model", "frame", "size", "tyre_model", "notes")
@@ -121,7 +120,7 @@ class BikesPage(Page):
         top.setSpacing(12)
         picture = QLabel()
         picture.setObjectName("chip")
-        picture.setPixmap(pixmap("bike", TEAL_DARK).scaled(
+        picture.setPixmap(pixmap("bike", theme.now.title).scaled(
             26, 26, Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         ))  # fmt: skip

@@ -5,6 +5,7 @@ from collections.abc import Callable, Collection, Sequence
 from datetime import date
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -20,8 +21,9 @@ from sweetspot.core.trends import KINDS, Overview, overview
 from sweetspot.core.zones import ZONE_LIMITS
 from sweetspot.i18n.translator import tr
 from sweetspot.ui.dashboard_widgets import BarChart, MetricCard
+from sweetspot.ui.fab import Fab
 from sweetspot.ui.formatting import duration, full_date, kilometers, number, short_date
-from sweetspot.ui.periods import ModalityCard, Page, PeriodStats, arrange
+from sweetspot.ui.periods import STATS, ModalityCard, Page, PeriodStats, arrange
 from sweetspot.ui.widgets import label
 
 METRICS = ("distance", "time", "elevation", "activities")
@@ -38,7 +40,9 @@ def _change(now: float | None, before: float | None, language: str) -> str:
 class DashboardPage(Page):
     """Four numbers with their trend, the volume bars and the rest of the period."""
 
-    advanced_requested = Signal()
+    advanced_toggled = Signal(bool)
+    analysis_requested = Signal()
+    add_requested = Signal()
 
     def __init__(self, language: str) -> None:
         super().__init__()
@@ -62,6 +66,25 @@ class DashboardPage(Page):
         self.modalities = ModalityCard(tr("dashboard.modalities"), language)
         self.body.addWidget(self.modalities)
         self.body.addStretch()
+        self.body.setContentsMargins(28, 22, 28, 90)  # the last card stays clear of "+"
+        for key, hue in zip(METRICS, ("primary", "accent", "accent", "primary"), strict=True):
+            self.metrics[key].setProperty("hue", hue)
+            self.metrics[key].spark.hue = hue
+        for key, hue in zip(STATS, ("accent", "primary", "accent"), strict=True):
+            self.stats.cards[key].setProperty("hue", hue)
+        self.add = Fab(tr("dashboard.add"), self)
+        self.add.clicked.connect(lambda _=False: self.add_requested.emit())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt name)
+        super().resizeEvent(event)
+        area = self.viewport().geometry()
+        self.add.move(area.right() - self.add.width() - 20, area.bottom() - self.add.height() - 18)
+        self.add.raise_()
+
+    def show_mode(self, on: bool) -> None:
+        self.advanced.setChecked(on)
+        self.analysis.setVisible(on)
+        self.add.update()
 
     def _add_heading(self) -> None:
         row = QHBoxLayout()
@@ -86,7 +109,13 @@ class DashboardPage(Page):
             inside.addWidget(button)
         self.periods.idClicked.connect(lambda index: self.choose(KINDS[index]))
         self.advanced = QPushButton(tr("performance.title"))
-        self.advanced.clicked.connect(self.advanced_requested)
+        self.advanced.setObjectName("mode")
+        self.advanced.setCheckable(True)
+        self.advanced.clicked.connect(self.advanced_toggled)
+        self.analysis = QPushButton(tr("performance.open"))
+        self.analysis.clicked.connect(lambda _=False: self.analysis_requested.emit())
+        self.analysis.hide()
+        row.addWidget(self.analysis, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self.advanced, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(box, 0, Qt.AlignmentFlag.AlignVCenter)
         self.body.addLayout(row)

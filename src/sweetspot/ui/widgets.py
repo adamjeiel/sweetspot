@@ -57,7 +57,7 @@ class ShareBar(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(12)
         self.bar.setAccessibleName(name)
-        self.bar.setStyleSheet(f"QProgressBar::chunk {{ background: {color}; }}")
+        self.set_color(color)
         row = QHBoxLayout()
         row.addWidget(label(name), 1)
         row.addWidget(self.value)
@@ -65,6 +65,9 @@ class ShareBar(QWidget):
         layout.setContentsMargins(0, 4, 0, 4)
         layout.addLayout(row)
         layout.addWidget(self.bar)
+
+    def set_color(self, color: str) -> None:
+        self.bar.setStyleSheet(f"QProgressBar::chunk {{ background: {color}; }}")
 
     def show_share(self, text: str, share: float) -> None:
         self.value.setText(text)

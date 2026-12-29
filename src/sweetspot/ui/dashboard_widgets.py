@@ -5,7 +5,8 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen, QPolygonF
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QWidget
 
-from sweetspot.ui.theme import LINE, MONO_FAMILIES, MUTED, ORANGE, TEAL, TEXT
+from sweetspot.ui import advanced, theme
+from sweetspot.ui.theme import MONO_FAMILIES
 from sweetspot.ui.widgets import label
 
 
@@ -15,6 +16,7 @@ class Sparkline(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.values: list[float] = []
+        self.hue = "primary"
         self.setFixedSize(QSize(74, 26))
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (Qt name)
@@ -30,7 +32,7 @@ class Sparkline(QWidget):
         )
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(TEAL), 1.6))
+        painter.setPen(QPen(QColor(advanced.color(self.hue)), 1.6))
         painter.drawPolyline(points)
         painter.end()
 
@@ -85,24 +87,24 @@ class BarChart(QWidget):
         slot = self.width() / len(self.bars)
         width = min(slot * 0.62, 54.0)
         base, room = self.height() - 20.0, self.height() - 44.0
-        painter.setPen(QPen(QColor(LINE), 1, Qt.PenStyle.DashLine))
+        painter.setPen(QPen(QColor(theme.now.line), 1, Qt.PenStyle.DashLine))
         painter.drawLine(QPointF(0, base - room), QPointF(self.width(), base - room))
         for index, (name, value, text) in enumerate(self.bars):
             left = index * slot + (slot - width) / 2
             column = QRectF(index * slot, base + 3, slot, 16)
-            painter.setPen(QColor(MUTED))
+            painter.setPen(QColor(theme.now.muted))
             painter.drawText(column, Qt.AlignmentFlag.AlignCenter, name)
             if not value or not highest:
                 continue
             height = max(value / highest * room, 3.0)
             best = value == highest
-            color = QColor(ORANGE if best else TEAL)
+            color = QColor(theme.now.accent if best else theme.now.primary)
             if not best:
                 color.setAlpha(110 + int(130 * value / highest))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color)
             painter.drawRoundedRect(QRectF(left, base - height, width, height), 4, 4)
-            painter.setPen(QColor(ORANGE if best else TEXT))
+            painter.setPen(QColor(theme.now.accent_text if best else theme.now.text))
             above = QRectF(index * slot, base - height - 18, slot, 16)
             painter.drawText(above, Qt.AlignmentFlag.AlignCenter, text)
         painter.end()

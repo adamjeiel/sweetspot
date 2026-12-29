@@ -29,6 +29,7 @@ from sweetspot.services.map_tiles import clear_map_cache
 from sweetspot.services.recovery import find_orphans, set_aside_orphans
 from sweetspot.services.settings import (
     LANGUAGES,
+    THEMES,
     Settings,
     load_settings,
     save_settings,
@@ -72,7 +73,7 @@ class SettingsPage(QScrollArea):
         layout.addWidget(label(tr("nav.settings"), "title"))
         self.message = label()
         layout.addWidget(self.message)
-        sections = (self._language(), self._map(), self._folder())
+        sections = (self._appearance(), self._language(), self._map(), self._folder())
         for section in (*sections, self._backups(), self._orphans()):
             layout.addWidget(section)
         layout.addStretch()
@@ -100,6 +101,30 @@ class SettingsPage(QScrollArea):
             layout.addWidget(widget)
         layout.addStretch()
         return row
+
+    def _appearance(self) -> QFrame:
+        self.theme = QComboBox()
+        self.theme.setAccessibleName(tr("appearance.theme"))
+        for name in THEMES:
+            self.theme.addItem(tr(f"appearance.theme_{name}"), name)
+        self.theme.setCurrentIndex(THEMES.index(self.settings.theme))
+        self.dark = QCheckBox(tr("appearance.dark"))
+        self.dark.setChecked(self.settings.dark_mode)
+        self.theme.activated.connect(lambda _: self.save_appearance())
+        self.dark.clicked.connect(lambda _: self.save_appearance())
+        return self._section("appearance.title", self._row(self.theme, self.dark))
+
+    def save_appearance(self) -> None:
+        """Keep the choice; the window redraws itself with it right away."""
+        settings = replace(
+            self.settings, theme=self.theme.currentData(), dark_mode=self.dark.isChecked()
+        )
+        try:
+            save_settings(self.data_folder, settings)
+        except OSError:
+            self.message.setText(tr("settings.error_save"))
+            return
+        self._use(settings)
 
     def _language(self) -> QFrame:
         self.language = QComboBox()
@@ -176,6 +201,8 @@ class SettingsPage(QScrollArea):
         self.language.setCurrentIndex(LANGUAGES.index(settings.language))
         self.folder.setText(settings.library_folder)
         self.map_box.setChecked(settings.show_map)
+        self.theme.setCurrentIndex(THEMES.index(settings.theme))
+        self.dark.setChecked(settings.dark_mode)
         self.on_changed(settings)
 
     def save_language(self) -> None:

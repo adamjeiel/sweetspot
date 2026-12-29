@@ -12,10 +12,10 @@ from matplotlib.text import Text
 
 from sweetspot.core.mercator import project
 from sweetspot.core.sample import Sample
+from sweetspot.ui import theme
 from sweetspot.ui.charts import Canvas
 from sweetspot.ui.formatting import number
 from sweetspot.ui.plot_data import nearest_index, route_samples
-from sweetspot.ui.theme import MUTED, ORANGE
 
 
 class _Overlay:
@@ -80,7 +80,7 @@ class RouteHover:
 
     def add_chart(self, canvas: Canvas, field: str, unit: str, decimals: int) -> None:
         axes = canvas.figure.axes[0]
-        cursor = axes.axvline(0, color=MUTED, linewidth=0.8, visible=False)
+        cursor = axes.axvline(0, color=theme.now.muted, linewidth=0.8, visible=False)
         where = axes.set_title("", loc="right", fontsize=10)
         overlay = _Overlay(canvas, (cursor, where))
         self.charts.append(_Chart(overlay, cursor, where, field, unit, decimals))
@@ -89,7 +89,7 @@ class RouteHover:
 
     def add_track(self, canvas: Canvas) -> None:
         axes = canvas.figure.axes[0]
-        (self.marker,) = axes.plot([], [], "o", color=ORANGE, markersize=9, zorder=3)
+        (self.marker,) = axes.plot([], [], "o", color=theme.now.accent, markersize=9, zorder=3)
         self.where = axes.set_title("", loc="right", fontsize=10)
         self.overlay = _Overlay(canvas, (self.marker, self.where))
         self.track = canvas

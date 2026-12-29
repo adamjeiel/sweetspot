@@ -35,6 +35,12 @@ Also on 2026-12-28 the author brought workouts into scope (ready-made and person
 to a file) and the written contracts for future integrations. Scheduled training plans, logins and
 any network integration are still out.
 
+On 2026-12-29 the author brought into scope pictures on activities, a training notebook kept inside
+each ride (feeling, effort and text) and a fuller first screen.
+
+Later on 2026-12-29 the author brought into scope an optional AI chat (Google Gemini) with the
+user's own API key. It is the second and last network use in the app, under the rules below.
+
 ## When a request conflicts with this guide
 
 Before acting, confirm two things with the user:
@@ -61,8 +67,9 @@ If the task could affect user data, architecture, contracts, or scope, stop and 
 | `services/` | Use cases; coordinate the layers above. |
 | `ui/` | Presentation. Accesses data only through `services/`. |
 | `i18n/` | Translations. |
+| `integrations/` | Approved network services (today, only Gemini). |
 
-`integrations/` will only be created when there is an approved integration. A test (`tests/unit/test_architecture.py`) verifies allowed imports and that only `ui/` imports Qt.
+A test (`tests/unit/test_architecture.py`) verifies allowed imports and that only `ui/` imports Qt.
 
 ## Code
 
@@ -88,6 +95,8 @@ Direction is decided together. The agent implements and explains everything writ
 
 - The imported file (GPX or FIT) is the original source and is never modified.
 - Before changing the database schema, the app saves a backup. Recalculation only fills derived values and never alters what the user edited.
+- Attached pictures: the app keeps only a reduced copy without metadata (no GPS) and never changes the
+  user's file. The copy goes into backups and follows a change of activity folder.
 - XML with `DOCTYPE` is rejected before parsing.
 - Atomic writes for every file written by the app.
 - An import never leaves a half-written activity.
@@ -98,9 +107,13 @@ Direction is decided together. The agent implements and explains everything writ
 
 - Adding dependencies.
 - Using an ORM, Qt WebEngine, or telemetry.
-- Any network use other than the optional map described in `docs/SCOPE.md`. The map stays off by
+- Any network use other than the optional map and the optional AI chat described in `docs/SCOPE.md`.
+  The map stays off by
   default, only loads what is on screen (no prefetching or area downloads), honours the provider's
   cache and attribution rules, and tests never reach the real server.
+- The AI chat stays off until the user saves their own key, sends only the fields the user ticked,
+  never GPS positions, pictures or file names, and asks before sending each new set of data. The key
+  stays in its own file, outside `settings.json`, backups and logs.
 - Implementing or leaving stubs for anything outside `docs/SCOPE.md`.
 - Changing `docs/CONTRACTS.md` silently.
 

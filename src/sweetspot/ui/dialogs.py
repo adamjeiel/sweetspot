@@ -49,6 +49,11 @@ def ask_photo(parent: QWidget | None) -> Path | None:
     return Path(name) if name else None
 
 
+def ask_pictures(parent: QWidget | None) -> list[Path]:
+    names, _ = QFileDialog.getOpenFileNames(parent, tr("images.add"), str(Path.home()), FILE_FILTER)
+    return [Path(name) for name in names]
+
+
 def ask_folder(parent: QWidget | None, current: str) -> Path | None:
     name = QFileDialog.getExistingDirectory(parent, tr("setup.folder"), current)
     return Path(name) if name else None
